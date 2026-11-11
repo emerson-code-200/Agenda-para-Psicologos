@@ -1,0 +1,419 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API de Gestão e Agendamento para Psicólogos",
+    "version": "1.0.0",
+    "description": "Sistema de backend escalável e seguro para controle de agendamento de consultas psicológicas com regra de intervalo obrigatório de 10 minutos, gestão de pacientes, psicólogos e relatórios gerenciais.",
+    "contact": {
+      "name": "Suporte Técnico",
+      "email": "contato@agendapsicologos.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Servidor Local de Desenvolvimento"
+    }
+  ],
+  "security": [
+    { "BearerAuth": [] }
+  ],
+  "tags": [
+    { "name": "Monitoramento", "description": "Status e integridade do sistema" },
+    { "name": "Autenticação", "description": "Login e controle de sessão segura" },
+    { "name": "Pacientes", "description": "Gestão de cadastro de pacientes" },
+    { "name": "Psicólogos", "description": "Gestão de profissionais e especialidades" },
+    { "name": "Agendamentos", "description": "Controle de consultas e intervalo obrigatório de 10 minutos" },
+    { "name": "Prontuários & Evoluções Clínicas", "description": "Registros confidenciais de atendimento com criptografia AES-256-GCM (LGPD / CFP)" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ErroResposta": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "error": {
+            "type": "object",
+            "properties": {
+              "message": { "type": "string", "example": "Mensagem detalhada do erro" },
+              "statusCode": { "type": "integer", "example": 400 }
+            }
+          }
+        }
+      },
+      "Paciente": {
+        "type": "object",
+        "required": ["nome", "telefone"],
+        "properties": {
+          "_id": { "type": "string", "example": "654321654321654321654321" },
+          "nome": { "type": "string", "example": "Maria Ferreira da Silva" },
+          "telefone": { "type": "string", "example": "(11) 98765-4321" },
+          "cpf": { "type": "string", "example": "12345678900" },
+          "email": { "type": "string", "example": "maria.silva@email.com" },
+          "dataNascimento": { "type": "string", "format": "date", "example": "1990-05-15" },
+          "observacoesMedicas": { "type": "string", "example": "Histórico de ansiedade leve" },
+          "status": { "type": "string", "enum": ["Ativo", "Inativo", "Arquivado"], "example": "Ativo" }
+        }
+      },
+      "Psicologo": {
+        "type": "object",
+        "required": ["nome", "crp", "email", "telefone"],
+        "properties": {
+          "_id": { "type": "string", "example": "654321654321654321654322" },
+          "nome": { "type": "string", "example": "Dr. Lucas Martins Ramos" },
+          "crp": { "type": "string", "example": "06/145892" },
+          "email": { "type": "string", "example": "lucas.ramos@clinica.com" },
+          "telefone": { "type": "string", "example": "(11) 99123-4567" },
+          "especialidades": {
+            "type": "array",
+            "items": { "type": "string" },
+            "example": ["TCC", "Ansiedade e Depressão"]
+          },
+          "intervaloMinutos": { "type": "integer", "example": 10 },
+          "status": { "type": "string", "enum": ["Ativo", "Inativo"], "example": "Ativo" }
+        }
+      },
+      "Agendamento": {
+        "type": "object",
+        "required": ["psicologoId", "pacienteId", "dataInicio", "dataFim"],
+        "properties": {
+          "_id": { "type": "string", "example": "654321654321654321654323" },
+          "psicologo": { "$ref": "#/components/schemas/Psicologo" },
+          "paciente": { "$ref": "#/components/schemas/Paciente" },
+          "dataHoraInicio": { "type": "string", "format": "date-time", "example": "2026-11-10T14:00:00.000Z" },
+          "dataHoraFim": { "type": "string", "format": "date-time", "example": "2026-11-10T14:50:00.000Z" },
+          "status": { "type": "string", "enum": ["Agendado", "Confirmado", "Realizado", "Cancelado", "Faltou"], "example": "Agendado" },
+          "tipoSessao": { "type": "string", "enum": ["Presencial", "Online"], "example": "Presencial" },
+          "valorSessao": { "type": "number", "example": 200 },
+          "pago": { "type": "boolean", "example": false },
+          "observacoes": { "type": "string", "example": "Sessão de anamnese" },
+          "motivoCancelamento": { "type": "string", "example": "" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["Monitoramento"],
+        "summary": "Health Check do Servidor",
+        "description": "Verifica se a API e a conexão com o MongoDB estão ativas e saudáveis.",
+        "responses": {
+          "200": {
+            "description": "Servidor operando normalmente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": { "type": "string", "example": "healthy" },
+                    "uptime": { "type": "number", "example": 128.4 },
+                    "timestamp": { "type": "string", "example": "2026-11-02T21:00:00.000Z" },
+                    "database": { "type": "string", "example": "connected" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Autenticar usuário e obter token JWT",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "senha"],
+                "properties": {
+                  "email": { "type": "string", "example": "admin@clinica.com" },
+                  "senha": { "type": "string", "example": "SenhaSegura123!" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login realizado com sucesso" },
+          "401": { "description": "Credenciais inválidas" }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Autenticação"],
+        "summary": "Obter dados do usuário autenticado",
+        "security": [{ "BearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Usuário autenticado" },
+          "401": { "description": "Token inválido ou ausente" }
+        }
+      }
+    },
+    "/api/pacientes": {
+      "get": {
+        "tags": ["Pacientes"],
+        "summary": "Listar pacientes com paginação e busca",
+        "parameters": [
+          { "name": "busca", "in": "query", "schema": { "type": "string" }, "description": "Busca por nome, CPF ou e-mail" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["Ativo", "Inativo", "Arquivado"] } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "Lista de pacientes retornada com sucesso" }
+        }
+      },
+      "post": {
+        "tags": ["Pacientes"],
+        "summary": "Cadastrar novo paciente",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/Paciente" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Paciente cadastrado com sucesso" },
+          "400": { "description": "Dados inválidos" },
+          "409": { "description": "CPF já cadastrado" }
+        }
+      }
+    },
+    "/api/pacientes/{id}": {
+      "get": {
+        "tags": ["Pacientes"],
+        "summary": "Buscar paciente por ID",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Paciente encontrado" },
+          "404": { "description": "Paciente não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Pacientes"],
+        "summary": "Atualizar cadastro de paciente",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Paciente" } }
+          }
+        },
+        "responses": {
+          "200": { "description": "Paciente atualizado com sucesso" }
+        }
+      },
+      "delete": {
+        "tags": ["Pacientes"],
+        "summary": "Arquivar paciente (soft delete)",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "Paciente arquivado com sucesso" }
+        }
+      }
+    },
+    "/api/psicologos": {
+      "get": {
+        "tags": ["Psicólogos"],
+        "summary": "Listar psicólogos cadastrados",
+        "responses": {
+          "200": { "description": "Lista de psicólogos" }
+        }
+      },
+      "post": {
+        "tags": ["Psicólogos"],
+        "summary": "Cadastrar novo psicólogo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/Psicologo" } }
+          }
+        },
+        "responses": {
+          "201": { "description": "Psicólogo cadastrado com sucesso" },
+          "409": { "description": "CRP ou E-mail já cadastrado" }
+        }
+      }
+    },
+    "/api/agendamentos": {
+      "get": {
+        "tags": ["Agendamentos"],
+        "summary": "Listar consultas filtradas",
+        "parameters": [
+          { "name": "psicologoId", "in": "query", "schema": { "type": "string" } },
+          { "name": "pacienteId", "in": "query", "schema": { "type": "string" } },
+          { "name": "dataInicio", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "dataFim", "in": "query", "schema": { "type": "string", "format": "date" } },
+          { "name": "status", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Consultas listadas com sucesso" }
+        }
+      },
+      "post": {
+        "tags": ["Agendamentos"],
+        "summary": "Criar consulta com validação de conflito e intervalo de 10 min",
+        "description": "Rejeita agendamentos que coincidam ou que violem a margem obrigatória de 10 minutos entre consultas do mesmo psicólogo.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["psicologoId", "pacienteId", "dataInicio", "dataFim"],
+                "properties": {
+                  "psicologoId": { "type": "string", "example": "654321654321654321654322" },
+                  "pacienteId": { "type": "string", "example": "654321654321654321654321" },
+                  "dataInicio": { "type": "string", "format": "date-time", "example": "2026-11-10T14:00:00.000Z" },
+                  "dataFim": { "type": "string", "format": "date-time", "example": "2026-11-10T14:50:00.000Z" },
+                  "tipoSessao": { "type": "string", "example": "Presencial" },
+                  "valorSessao": { "type": "number", "example": 200 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Agendamento criado com sucesso" },
+          "409": { "description": "Horário indisponível (violação de intervalo mínimo de 10 minutos ou sobreposição)" }
+        }
+      }
+    },
+    "/api/agendamentos/{id}/cancelar": {
+      "patch": {
+        "tags": ["Agendamentos"],
+        "summary": "Cancelar agendamento",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "motivo": { "type": "string", "example": "Paciente solicitou remarcação" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Agendamento cancelado com sucesso" }
+        }
+      }
+    },
+    "/api/agendamentos/relatorio": {
+      "get": {
+        "tags": ["Agendamentos"],
+        "summary": "Relatório gerencial de sessões e faturamento",
+        "parameters": [
+          { "name": "dataInicio", "in": "query", "schema": { "type": "string" } },
+          { "name": "dataFim", "in": "query", "schema": { "type": "string" } },
+          { "name": "psicologoId", "in": "query", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Relatório consolidado com sucesso" }
+        }
+      }
+    },
+    "/api/prontuarios": {
+      "post": {
+        "tags": ["Prontuários & Evoluções Clínicas"],
+        "summary": "Registrar nova evolução clínica com criptografia AES-256-GCM (Admin e Psicólogo)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["pacienteId", "titulo", "anotacoes"],
+                "properties": {
+                  "pacienteId": { "type": "string", "example": "654321654321654321654321" },
+                  "psicologoId": { "type": "string", "example": "654321654321654321654322" },
+                  "titulo": { "type": "string", "example": "Sessão 04 - Reestruturação Cognitiva" },
+                  "anotacoes": { "type": "string", "example": "Paciente relatou progresso no enfrentamento de gatilhos..." },
+                  "planoTerapeutico": { "type": "string", "example": "Exercícios de respiração diafragmática e RPD diário." },
+                  "humorPaciente": { "type": "string", "enum": ["Estável", "Ansioso", "Depressivo", "Eufórico", "Irritado", "Em Crise", "Outro"], "example": "Estável" },
+                  "tipoSessao": { "type": "string", "enum": ["Presencial", "Online"], "example": "Presencial" },
+                  "tags": { "type": "array", "items": { "type": "string" }, "example": ["TCC", "Ansiedade"] }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Evolução registrada e criptografada com sucesso" },
+          "403": { "description": "Acesso proibido (perfil Recepcionista não autorizado)" }
+        }
+      }
+    },
+    "/api/prontuarios/paciente/{pacienteId}": {
+      "get": {
+        "tags": ["Prontuários & Evoluções Clínicas"],
+        "summary": "Listar histórico cronológico de evoluções de um paciente (Admin e Psicólogo)",
+        "parameters": [
+          { "name": "pacienteId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "page", "in": "query", "schema": { "type": "integer", "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "default": 20 } }
+        ],
+        "responses": {
+          "200": { "description": "Histórico de prontuário retornado e decifrado com sucesso" },
+          "403": { "description": "Acesso proibido para perfil de recepcionista" }
+        }
+      }
+    },
+    "/api/prontuarios/{id}": {
+      "get": {
+        "tags": ["Prontuários & Evoluções Clínicas"],
+        "summary": "Obter detalhes decifrados de um registro de prontuário",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Registro retornado com sucesso" },
+          "404": { "description": "Registro não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Prontuários & Evoluções Clínicas"],
+        "summary": "Atualizar evolução clínica (somente o psicólogo autor ou Admin)",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "titulo": { "type": "string" },
+                  "anotacoes": { "type": "string" },
+                  "planoTerapeutico": { "type": "string" },
+                  "humorPaciente": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Registro atualizado com sucesso" },
+          "403": { "description": "Tentativa de alteração de registro de outro profissional" }
+        }
+      }
+    }
+  }
+}
+
