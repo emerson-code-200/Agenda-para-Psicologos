@@ -7,6 +7,7 @@
  * ============================================================
  */
 
+process.env.NODE_ENV = "test";
 const request = require("supertest");
 const jwt = require("jsonwebtoken");
 const app = require("../../src/app");

@@ -2,6 +2,11 @@ const mongoose = require("mongoose");
 const AgendamentoService = require("../../src/services/AgendamentoService");
 const Agendamento = require("../../src/models/Agendamento");
 
+jest.mock("../../src/services/HorarioService", () => ({
+  verificarDentroHorarioTrabalho: jest.fn().mockResolvedValue({ dentro: true }),
+  verificarBloqueio: jest.fn().mockResolvedValue(null),
+}));
+
 describe("Módulo de Agendamento Psicologia - Prevenção de Conflitos e Intervalo", () => {
   const mockPsicologoId = new mongoose.Types.ObjectId().toString();
   const mockPacienteId = new mongoose.Types.ObjectId().toString();
@@ -198,5 +203,119 @@ describe("Módulo de Agendamento Psicologia - Prevenção de Conflitos e Interva
     expect(relatorio.totalConsultas).toBe(8);
     expect(relatorio.faturamentoGeral).toBe(1600);
     expect(relatorio.faturamentoRecebido).toBe(1000);
+  });
+
+  it("deve remarcar agendamento via drag-and-drop atualizando dataHoraInicio e dataHoraFim", async () => {
+    const mockId = new mongoose.Types.ObjectId().toString();
+    const agendamentoExistente = {
+      _id: mockId,
+      psicologo: mockPsicologoId,
+      paciente: mockPacienteId,
+      dataHoraInicio: new Date("2026-11-10T14:00:00.000Z"),
+      dataHoraFim: new Date("2026-11-10T14:50:00.000Z"),
+      status: "Agendado",
+      save: jest.fn().mockImplementation(function () {
+        return Promise.resolve(this);
+      }),
+    };
+
+    jest.spyOn(AgendamentoService, "buscarPorId").mockResolvedValue(agendamentoExistente);
+    jest.spyOn(AgendamentoService, "verificarConflitoComIntervalo").mockResolvedValue(false);
+    jest.spyOn(AgendamentoService, "verificarConflitoPaciente").mockResolvedValue(false);
+
+    const novoInicio = new Date("2026-11-11T10:00:00.000Z");
+    const novoFim = new Date("2026-11-11T10:50:00.000Z");
+
+    const resultado = await AgendamentoService.atualizarAgendamento(mockId, {
+      dataHoraInicio: novoInicio,
+      dataHoraFim: novoFim,
+    });
+
+    expect(resultado.dataHoraInicio).toEqual(novoInicio);
+    expect(resultado.dataHoraFim).toEqual(novoFim);
+    expect(agendamentoExistente.save).toHaveBeenCalled();
+  });
+
+  it("deve rejeitar remarcação via drag-and-drop quando violar intervalo de 10 min", async () => {
+    const mockId = new mongoose.Types.ObjectId().toString();
+    const agendamentoExistente = {
+      _id: mockId,
+      psicologo: mockPsicologoId,
+      paciente: mockPacienteId,
+      dataHoraInicio: new Date("2026-11-10T14:00:00.000Z"),
+      dataHoraFim: new Date("2026-11-10T14:50:00.000Z"),
+      status: "Agendado",
+      save: jest.fn().mockResolvedValue(true),
+    };
+
+    jest.spyOn(AgendamentoService, "buscarPorId").mockResolvedValue(agendamentoExistente);
+    jest.spyOn(AgendamentoService, "verificarConflitoComIntervalo").mockResolvedValue(true);
+
+    await expect(
+      AgendamentoService.atualizarAgendamento(mockId, {
+        dataHoraInicio: new Date("2026-11-10T14:55:00.000Z"),
+        dataHoraFim: new Date("2026-11-10T15:45:00.000Z"),
+      })
+    ).rejects.toThrow(
+      "Horário indisponível: deve haver um intervalo mínimo de 10 minutos entre as consultas do psicólogo."
+    );
+  });
+
+  it("deve atualizar duração de agendamento via resize", async () => {
+    const mockId = new mongoose.Types.ObjectId().toString();
+    const agendamentoExistente = {
+      _id: mockId,
+      psicologo: mockPsicologoId,
+      paciente: mockPacienteId,
+      dataHoraInicio: new Date("2026-11-10T14:00:00.000Z"),
+      dataHoraFim: new Date("2026-11-10T14:50:00.000Z"),
+      status: "Agendado",
+      save: jest.fn().mockImplementation(function () {
+        return Promise.resolve(this);
+      }),
+    };
+
+    jest.spyOn(AgendamentoService, "buscarPorId").mockResolvedValue(agendamentoExistente);
+    jest.spyOn(AgendamentoService, "verificarConflitoComIntervalo").mockResolvedValue(false);
+    jest.spyOn(AgendamentoService, "verificarConflitoPaciente").mockResolvedValue(false);
+
+    const novoFimEstendido = new Date("2026-11-10T15:20:00.000Z"); // 80 minutos
+
+    const resultado = await AgendamentoService.atualizarAgendamento(mockId, {
+      dataHoraFim: novoFimEstendido,
+    });
+
+    expect(resultado.dataHoraFim).toEqual(novoFimEstendido);
+    expect(agendamentoExistente.save).toHaveBeenCalled();
+  });
+
+  it("deve criar agendamento recebendo dados diretos do paciente (nome e telefone)", async () => {
+    const Paciente = require("../../src/models/Paciente");
+    jest.spyOn(Paciente, "findOne").mockResolvedValue(null);
+    jest.spyOn(Paciente, "create").mockResolvedValue({
+      _id: new mongoose.Types.ObjectId(),
+      nome: "Paciente Direto",
+      telefone: "(11) 98888-7777",
+    });
+
+    jest.spyOn(AgendamentoService, "verificarConflitoComIntervalo").mockResolvedValue(false);
+    jest.spyOn(AgendamentoService, "verificarConflitoPaciente").mockResolvedValue(false);
+
+    const dados = {
+      psicologoId: mockPsicologoId,
+      pacienteNome: "Paciente Direto",
+      pacienteTelefone: "(11) 98888-7777",
+      dataInicio: new Date("2026-11-12T10:00:00.000Z"),
+      dataFim: new Date("2026-11-12T10:50:00.000Z"),
+    };
+
+    jest.spyOn(Agendamento.prototype, "save").mockImplementation(function () {
+      return Promise.resolve(this);
+    });
+
+    const agendamento = await AgendamentoService.criarAgendamento(dados);
+    expect(agendamento.pacienteNome).toBe("Paciente Direto");
+    expect(agendamento.pacienteTelefone).toBe("(11) 98888-7777");
+    expect(agendamento.paciente).toBeDefined();
   });
 });

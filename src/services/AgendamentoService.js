@@ -2,6 +2,10 @@ const mongoose = require("mongoose");
 const Agendamento = require("../models/Agendamento");
 const Paciente = require("../models/Paciente");
 const Psicologo = require("../models/Psicologo");
+const {
+  verificarDentroHorarioTrabalho,
+  verificarBloqueio,
+} = require("./HorarioService");
 
 const INTERVALO_PADRAO_MINUTOS = 10;
 
@@ -82,14 +86,44 @@ class AgendamentoService {
    */
   static async criarAgendamento(dados) {
     const psicologoId = dados.psicologoId || dados.psicologo;
-    const pacienteId = dados.pacienteId || dados.paciente;
+    let pacienteId = dados.pacienteId || dados.paciente;
     const rawInicio = dados.dataInicio || dados.dataHoraInicio;
     const rawFim = dados.dataFim || dados.dataHoraFim;
 
-    if (!psicologoId || !pacienteId || !rawInicio || !rawFim) {
+    const temPacienteIdentificado = pacienteId || dados.pacienteNome || dados.nomePaciente;
+
+    if (!psicologoId || !temPacienteIdentificado || !rawInicio || !rawFim) {
       const error = new Error("Psicólogo, paciente, data/hora de início e término são obrigatórios.");
       error.statusCode = 400;
       throw error;
+    }
+
+    let pacNome = dados.pacienteNome || dados.nomePaciente || "";
+    let pacTel = dados.pacienteTelefone || dados.telefone || "";
+    let pacEmail = dados.pacienteEmail || dados.email || "";
+
+    if (!pacienteId && pacNome) {
+      const emailLimpo = pacEmail ? pacEmail.trim().toLowerCase() : undefined;
+      let pacienteEncontrado = null;
+      if (emailLimpo) {
+        pacienteEncontrado = await Paciente.findOne({ email: emailLimpo });
+      } else if (pacTel && pacTel !== "Não informado") {
+        pacienteEncontrado = await Paciente.findOne({ telefone: pacTel.trim() });
+      }
+
+      if (pacienteEncontrado) {
+        pacienteId = pacienteEncontrado._id;
+        pacNome = pacienteEncontrado.nome;
+        pacTel = pacienteEncontrado.telefone;
+        pacEmail = pacienteEncontrado.email || "";
+      } else {
+        const novoPac = await Paciente.create({
+          nome: pacNome.trim(),
+          telefone: pacTel.trim() || "(00) 00000-0000",
+          email: emailLimpo,
+        });
+        pacienteId = novoPac._id;
+      }
     }
 
     const dataInicio = new Date(rawInicio);
@@ -104,6 +138,26 @@ class AgendamentoService {
     if (dataFim <= dataInicio) {
       const error = new Error("O horário de término deve ser posterior ao horário de início.");
       error.statusCode = 400;
+      throw error;
+    }
+
+    // Verificação: horário dentro da grade de trabalho do psicólogo
+    const { dentro, horarios } = await verificarDentroHorarioTrabalho(psicologoId, dataInicio, dataFim);
+    if (!dentro) {
+      const error = new Error(
+        "Horário fora da grade de atendimento do psicólogo. Verifique os dias e horários disponíveis."
+      );
+      error.statusCode = 409;
+      throw error;
+    }
+
+    // Verificação: psicólogo não está em período de bloqueio
+    const bloqueio = await verificarBloqueio(psicologoId, dataInicio, dataFim);
+    if (bloqueio) {
+      const error = new Error(
+        `Psicólogo indisponível neste período: ${bloqueio.motivo || "Bloqueio de agenda"}.`
+      );
+      error.statusCode = 409;
       throw error;
     }
 
@@ -123,22 +177,27 @@ class AgendamentoService {
       throw error;
     }
 
-    // Validação de conflito para o paciente
-    const temConflitoPaciente = await AgendamentoService.verificarConflitoPaciente({
-      pacienteId,
-      dataInicio,
-      dataFim,
-    });
+    // Validação de conflito para o paciente (se informado)
+    if (pacienteId) {
+      const temConflitoPaciente = await AgendamentoService.verificarConflitoPaciente({
+        pacienteId,
+        dataInicio,
+        dataFim,
+      });
 
-    if (temConflitoPaciente) {
-      const error = new Error("Paciente já possui um agendamento conflitante neste horário.");
-      error.statusCode = 409;
-      throw error;
+      if (temConflitoPaciente) {
+        const error = new Error("Paciente já possui um agendamento conflitante neste horário.");
+        error.statusCode = 409;
+        throw error;
+      }
     }
 
     const novoAgendamento = new Agendamento({
       psicologo: psicologoId,
-      paciente: pacienteId,
+      paciente: pacienteId || null,
+      pacienteNome: pacNome,
+      pacienteTelefone: pacTel,
+      pacienteEmail: pacEmail,
       dataHoraInicio: dataInicio,
       dataHoraFim: dataFim,
       status: dados.status || "Agendado",
@@ -146,6 +205,7 @@ class AgendamentoService {
       valorSessao: dados.valorSessao !== undefined ? dados.valorSessao : 0,
       pago: Boolean(dados.pago),
       observacoes: dados.observacoes || "",
+      linkVideoconferencia: dados.linkVideoconferencia || "",
     });
 
     return await novoAgendamento.save();
@@ -176,7 +236,7 @@ class AgendamentoService {
     }
 
     const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
-    const limiteNumerico = Math.max(1, Math.min(100, parseInt(limit, 10)));
+    const limiteNumerico = Math.max(1, Math.min(1000, parseInt(limit, 10)));
 
     const [total, agendamentos] = await Promise.all([
       Agendamento.countDocuments(filtro),
@@ -258,6 +318,32 @@ class AgendamentoService {
     const alterouPaciente = String(pacienteId) !== String(currentPacienteId);
 
     if (alterouHorarioOuProfissional) {
+      // Verificação: horário dentro da grade de trabalho do psicólogo
+      const { dentro } = await verificarDentroHorarioTrabalho(
+        psicologoId,
+        dataInicio,
+        dataFim
+      );
+      if (!dentro) {
+        const error = new Error(
+          "Horário fora da grade de atendimento do psicólogo. Verifique os dias e horários disponíveis."
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
+      // Verificação: psicólogo não está em período de bloqueio
+      const bloqueio = await verificarBloqueio(psicologoId, dataInicio, dataFim);
+      if (bloqueio) {
+        const error = new Error(
+          `Psicólogo indisponível neste período: ${
+            bloqueio.motivo || "Bloqueio de agenda"
+          }.`
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+
       const temConflitoPsicologo = await AgendamentoService.verificarConflitoComIntervalo({
         psicologoId,
         dataInicio,
@@ -301,6 +387,7 @@ class AgendamentoService {
     if (dados.valorSessao !== undefined) agendamento.valorSessao = dados.valorSessao;
     if (dados.pago !== undefined) agendamento.pago = Boolean(dados.pago);
     if (dados.observacoes !== undefined) agendamento.observacoes = dados.observacoes;
+    if (dados.linkVideoconferencia !== undefined) agendamento.linkVideoconferencia = dados.linkVideoconferencia;
 
     return await agendamento.save();
   }

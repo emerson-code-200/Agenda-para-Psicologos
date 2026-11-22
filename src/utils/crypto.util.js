@@ -4,7 +4,7 @@ const ALGORITMO = "aes-256-gcm";
 const IV_LENGTH = 12; // 96 bits recomendado para GCM
 
 /**
- * Obtém ou deriva a chave de 32 bytes (256 bits) para criptografia.
+ * Obtém ou deriva a chave de 32 bytes (256 bits) para criptografolrmfia.
  */
 function getChaveCriptografia() {
   const chaveEnv = process.env.ENCRYPTION_KEY;

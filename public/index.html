@@ -9,10 +9,144 @@
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
     />
+    <!-- FullCalendar 6 (Mês, Semana, Dia, Drag & Drop e Redimensionamento) -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/pt-br.global.min.js"></script>
     <style>
       @import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
       body {
         font-family: "Plus Jakarta Sans", sans-serif;
+      }
+
+      /* Customização FullCalendar para harmonia visual */
+      .fc {
+        font-family: inherit;
+      }
+      .fc .fc-toolbar.fc-header-toolbar {
+        margin-bottom: 1.25rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+      }
+      .fc .fc-toolbar-title {
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+      }
+      .fc .fc-button-primary {
+        background-color: #0d9488 !important;
+        border-color: #0d9488 !important;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        border-radius: 0.5rem !important;
+        padding: 0.45rem 0.85rem !important;
+        box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+        transition: all 0.15s ease;
+        text-transform: capitalize;
+      }
+      .fc .fc-button-primary:hover {
+        background-color: #0f766e !important;
+        border-color: #0f766e !important;
+      }
+      .fc .fc-button-primary:not(:disabled).fc-button-active,
+      .fc .fc-button-primary:not(:disabled):active {
+        background-color: #115e59 !important;
+        border-color: #115e59 !important;
+      }
+      .fc .fc-button-primary:disabled {
+        background-color: #94a3b8 !important;
+        border-color: #94a3b8 !important;
+      }
+      .fc .fc-today-button {
+        background-color: #f1f5f9 !important;
+        color: #334155 !important;
+        border-color: #cbd5e1 !important;
+      }
+      .fc .fc-today-button:hover {
+        background-color: #e2e8f0 !important;
+        color: #0f172a !important;
+      }
+      .fc-theme-standard th {
+        padding: 0.625rem 0.25rem;
+        background-color: #f8fafc;
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-color: #e2e8f0 !important;
+      }
+      .fc-theme-standard td,
+      .fc-theme-standard .fc-scrollgrid {
+        border-color: #e2e8f0 !important;
+      }
+      .fc-day-today {
+        background-color: #f0fdfa !important;
+      }
+      .fc-event {
+        border-radius: 0.5rem !important;
+        padding: 3px 6px !important;
+        font-size: 0.75rem !important;
+        font-weight: 600 !important;
+        box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        cursor: grab !important;
+        transition:
+          transform 0.1s ease,
+          box-shadow 0.1s ease;
+      }
+      .fc-event:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.15);
+      }
+      .fc-event.fc-event-dragging {
+        cursor: grabbing !important;
+        opacity: 0.85;
+      }
+      .fc-event.fc-event-resizing {
+        opacity: 0.85;
+      }
+      .fc-timegrid-slot {
+        height: 2.25rem !important;
+      }
+      .fc-timegrid-slot-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #64748b;
+      }
+      .fc-now-indicator-line {
+        border-color: #ef4444 !important;
+        border-width: 2px !important;
+      }
+      .fc-now-indicator-arrow {
+        border-color: #ef4444 !important;
+      }
+
+      /* Animações dos Toasts */
+      @keyframes toastSlideIn {
+        from {
+          transform: translateX(110%);
+          opacity: 0;
+        }
+        to {
+          transform: translateX(0);
+          opacity: 1;
+        }
+      }
+      @keyframes toastFadeOut {
+        from {
+          transform: translateX(0);
+          opacity: 1;
+        }
+        to {
+          transform: translateX(110%);
+          opacity: 0;
+        }
+      }
+      .toast-enter {
+        animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+      .toast-exit {
+        animation: toastFadeOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
     </style>
   </head>
@@ -24,6 +158,7 @@
       <div
         class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between"
       >
+        <!-- Logo (Esquerda) -->
         <div class="flex items-center space-x-3">
           <div
             class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-xl shadow-sm"
@@ -40,13 +175,13 @@
           </div>
         </div>
 
-        <!-- Navigation tabs -->
+        <!-- Navigation tabs (Centro) -->
         <nav class="hidden md:flex space-x-1" id="nav-tabs">
           <button
             class="nav-btn px-4 py-2 text-sm font-semibold rounded-lg bg-teal-50 text-teal-700"
-            data-tab="dashboard"
+            data-tab="calendario"
           >
-            <i class="bi bi-speedometer2 mr-1.5"></i> Dashboard
+            <i class="bi bi-calendar3 mr-1.5"></i> Calendário
           </button>
 
           <button
@@ -58,19 +193,13 @@
 
           <button
             class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
-            data-tab="pacientes"
-          >
-            <i class="bi bi-people mr-1.5"></i> Pacientes
-          </button>
-
-          <button
-            class="nav-btn px-4 py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             data-tab="psicologos"
           >
             <i class="bi bi-person-badge mr-1.5"></i> Psicólogos
           </button>
         </nav>
-        <!-- System status, Auth & Swagger link -->
+
+        <!-- System status, Quick Schedule & User Session (Direita) -->
         <div class="flex items-center space-x-3">
           <div
             id="health-badge"
@@ -81,19 +210,19 @@
             ></span>
             <span id="health-text">Online</span>
           </div>
-          <a
-            href="/api-docs"
-            target="_blank"
-            class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition flex items-center shadow-sm"
-          >
-            <i class="bi bi-code-slash mr-1.5"></i> API Swagger
-          </a>
-          <!-- Área de Sessão do Usuário / Login -->
+
+          <!-- Contêiner único de Sessão na extremidade direita -->
           <div
             id="user-session"
-            class="flex items-center space-x-2 pl-2 border-l border-slate-200"
+            class="pl-3 border-l border-slate-200 flex items-center"
           >
-            <!-- Renderizado dinamicamente via JS -->
+            <button
+              data-action="openModal"
+              data-arg="modal-auth"
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition flex items-center shadow-sm"
+            >
+              <i class="bi bi-box-arrow-in-right mr-1.5"></i> Entrar
+            </button>
           </div>
         </div>
       </div>
@@ -114,8 +243,8 @@
         </div>
       </div>
 
-      <!-- TAB 1: DASHBOARD -->
-      <section id="tab-dashboard" class="tab-content space-y-6">
+      <!-- TAB 1: DASHBOARD (Opcional/Oculto) -->
+      <section id="tab-dashboard" class="tab-content hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-4 gap-5">
           <div
             class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm"
@@ -251,6 +380,14 @@
                   <span>Novo Agendamento</span>
                 </button>
                 <button
+                  data-action="switchTab"
+                  data-arg="calendario"
+                  class="w-full py-3 px-4 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 font-semibold flex items-center justify-center space-x-2 transition border border-teal-200/80 shadow-sm"
+                >
+                  <i class="bi bi-calendar3 text-teal-600"></i>
+                  <span>Abrir Calendário Interativo</span>
+                </button>
+                <button
                   data-action="openModal"
                   data-arg="modal-paciente"
                   class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center space-x-2 transition"
@@ -275,40 +412,61 @@
         </div>
       </section>
 
-      <!-- TAB 2: CONSULTAS -->
-      <section id="tab-consultas" class="tab-content hidden space-y-6">
+      <!-- TAB CALENDÁRIO COMPLETO (MÊS, SEMANA, DIA, DRAG & DROP E RESIZE) -->
+      <section id="tab-calendario" class="tab-content space-y-5">
         <div
           class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
         >
           <div>
-            <h1 class="text-2xl font-bold text-slate-900">
-              Grade de Consultas
+            <h1 class="text-2xl font-bold text-slate-900 flex items-center">
+              <i class="bi bi-calendar3 text-teal-600 mr-2.5"></i>
+              Calendário de Consultas
             </h1>
             <p class="text-sm text-slate-500">
-              Visualize e controle todos os agendamentos da clínica.
+              Grade interativa com visualização mensal, semanal e diária.
+              Arraste ou redimensione consultas para remarcar em tempo real.
             </p>
           </div>
-          <button
-            data-action="openModal"
-            data-arg="modal-agendamento"
-            class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold flex items-center space-x-2 shadow-sm"
-          >
-            <i class="bi bi-plus-lg"></i>
-            <span>Agendar Consulta</span>
-          </button>
+          <div class="flex items-center space-x-2">
+            <button
+              data-action="openModal"
+              data-arg="modal-agendamento"
+              class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center space-x-2 shadow-sm transition"
+            >
+              <i class="bi bi-plus-lg"></i>
+              <span>Agendar Consulta</span>
+            </button>
+          </div>
         </div>
 
+        <!-- Barra de Filtros, Ferramentas e Legenda -->
         <div
-          class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+          class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4"
         >
-          <div
-            class="p-4 border-b border-slate-100 flex flex-wrap gap-3 items-center justify-between"
-          >
-            <div class="flex flex-wrap gap-2 items-center">
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- Filtro Psicólogo -->
+            <div class="flex items-center space-x-2 text-sm">
+              <span
+                class="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                >Profissional:</span
+              >
               <select
-                id="filter-status"
-                data-change-action="carregarAgendamentos"
-                class="text-sm border border-slate-200 rounded-lg px-3 py-2 bg-slate-50 focus:ring-teal-500"
+                id="cal-filtro-psicologo"
+                class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">Todos os Psicólogos</option>
+              </select>
+            </div>
+
+            <!-- Filtro Status -->
+            <div class="flex items-center space-x-2 text-sm">
+              <span
+                class="text-xs font-semibold text-slate-500 uppercase tracking-wider"
+                >Status:</span
+              >
+              <select
+                id="cal-filtro-status"
+                class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 bg-slate-50 font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500"
               >
                 <option value="">Todos os status</option>
                 <option value="Agendado">Agendado</option>
@@ -317,779 +475,705 @@
                 <option value="Cancelado">Cancelado</option>
               </select>
             </div>
+
             <button
-              data-action="carregarAgendamentos"
-              class="text-sm text-slate-600 hover:text-slate-900 font-medium"
+              id="cal-btn-atualizar"
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition flex items-center"
             >
-              <i class="bi bi-arrow-clockwise mr-1"></i> Atualizar
+              <i class="bi bi-arrow-clockwise mr-1.5 text-teal-600"></i>
+              Atualizar
             </button>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead
-                class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-100"
-              >
-                <tr>
-                  <th class="py-3 px-4">Paciente</th>
-                  <th class="py-3 px-4">Psicólogo</th>
-                  <th class="py-3 px-4">Início</th>
-                  <th class="py-3 px-4">Término</th>
-                  <th class="py-3 px-4">Tipo</th>
-                  <th class="py-3 px-4">Valor</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="agendamentos-table" class="divide-y divide-slate-100">
-                <tr>
-                  <td colspan="8" class="py-6 text-center text-slate-400">
-                    Carregando...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+          <!-- Legenda de Cores -->
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <span class="text-slate-400 font-medium">Legenda:</span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-semibold border border-blue-200"
+            >
+              <span class="w-2 h-2 rounded-full bg-blue-500"></span> Agendado
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 font-semibold border border-teal-200"
+            >
+              <span class="w-2 h-2 rounded-full bg-teal-500"></span> Confirmado
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200"
+            >
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Realizado
+            </span>
+            <span
+              class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 font-semibold border border-rose-200"
+            >
+              <span class="w-2 h-2 rounded-full bg-rose-500"></span> Cancelado
+            </span>
           </div>
         </div>
-      </section>
 
-      <!-- TAB 3: PACIENTES -->
-      <section id="tab-pacientes" class="tab-content hidden space-y-6">
+        <!-- Dicas de Interatividade -->
         <div
-          class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+          class="px-4 py-2.5 rounded-xl bg-slate-100/90 border border-slate-200 text-xs text-slate-600 flex flex-col md:flex-row md:items-center justify-between gap-2"
         >
-          <div>
-            <h1 class="text-2xl font-bold text-slate-900">Pacientes</h1>
-            <p class="text-sm text-slate-500">
-              Cadastro de pacientes com histórico e dados de contato.
-            </p>
+          <div class="flex items-class="flex items-center space-x-2"
+            >
+              <i class="bi bi-lightbulb text-amber-500 text-sm"></i>
+              <span>
+                <strong>Dica:</strong> clique em um espaço vazio da grade para
+                agendar, arraste um evento para remarcar (respeitando o
+                intervalo mínimo de 10 min) ou clique sobre ele para ver
+                detalhes.
+              </span>
+            </div>
+            <span class="text-[11px] text-slate-400 font-medium">
+              FullCalendar • Fuso Horário Local
+            </span>
           </div>
-          <button
-            data-action="open-modal"
-            data-modal="modal-paciente"
-            class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold flex items-center justify-center space-x-2 transition"
+
+          <!-- Container do Calendário -->
+          <div
+            class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-sm"
           >
-            <i class="bi bi-person-plus"></i>
-            <span>Cadastrar Paciente</span>
-          </button>
-        </div>
+            <div id="calendar"></div>
+          </div>
+        </section>
 
-        <div
-          class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
-        >
-          <div class="p-4 border-b border-slate-100">
-            <div class="max-w-md relative">
-              <i
-                class="bi bi-search absolute left-3 top-2.5 text-slate-400"
-              ></i>
-              <input
-                type="text"
-                id="search-paciente"
-                onkeyup="carregarPacientes()"
-                placeholder="Buscar por nome, CPF ou telefone..."
-                class="w-full pl-9 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
+        <!-- TAB 3: CONSULTAS -->
+        <section id="tab-consultas" class="tab-content hidden space-y-5">
+          <div
+            class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+          >
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Consultas</h1>
+              <p class="text-sm text-slate-500">
+                Acompanhe, filtre ou cancele sessões agendadas.
+              </p>
+            </div>
+            <div class="flex items-center gap-2">
+              <select
+                id="filter-status"
+                data-change-action="carregarAgendamentos"
+                class="text-sm border border-slate-200 rounded-xl px-3 py-2 bg-white text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-teal-500"
+              >
+                <option value="">Todos os status</option>
+                <option value="Agendado">Agendado</option>
+                <option value="Confirmado">Confirmado</option>
+                <option value="Realizado">Realizado</option>
+                <option value="Cancelado">Cancelado</option>
+              </select>
+              <button
+                data-action="openModal"
+                data-arg="modal-agendamento"
+                class="py-2 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center space-x-1.5 shadow-sm transition"
+              >
+                <i class="bi bi-plus-lg"></i>
+                <span>Nova Consulta</span>
+              </button>
             </div>
           </div>
 
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm">
-              <thead
-                class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-100"
-              >
-                <tr>
-                  <th class="py-3 px-4">Nome</th>
-                  <th class="py-3 px-4">Telefone</th>
-                  <th class="py-3 px-4">CPF</th>
-                  <th class="py-3 px-4">E-mail</th>
-                  <th class="py-3 px-4">Status</th>
-                  <th class="py-3 px-4 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="pacientes-table" class="divide-y divide-slate-100">
-                <tr>
-                  <td colspan="6" class="py-6 text-center text-slate-400">
-                    Carregando...
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: PSICÓLOGOS -->
-      <section id="tab-psicologos" class="tab-content hidden space-y-6">
-        <div
-          class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-        >
-          <div>
-            <h1 class="text-2xl font-bold text-slate-900">
-              Corpo Clínico / Psicólogos
-            </h1>
-            <p class="text-sm text-slate-500">
-              Profissionais ativos com registros do CRP.
-            </p>
-          </div>
-          <button
-            data-action="openModal"
-            data-arg="modal-psicologo"
-            class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold flex items-center space-x-2 shadow-sm"
+          <div
+            class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
           >
-            <i class="bi bi-plus-lg"></i>
-            <span>Cadastrar Psicólogo</span>
-          </button>
-        </div>
-
-        <div
-          class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-          id="psicologos-grid"
-        >
-          <div class="col-span-full py-12 text-center text-slate-400">
-            Carregando psicólogos...
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-sm">
+                <thead
+                  class="text-xs uppercase bg-slate-50 text-slate-500 border-b border-slate-200"
+                >
+                  <tr>
+                    <th class="py-3 px-4">Paciente</th>
+                    <th class="py-3 px-4">Psicólogo</th>
+                    <th class="py-3 px-4">Início</th>
+                    <th class="py-3 px-4">Fim</th>
+                    <th class="py-3 px-4">Tipo</th>
+                    <th class="py-3 px-4">Valor</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="agendamentos-table"
+                  class="divide-y divide-slate-100"
+                >
+                  <tr>
+                    <td colspan="8" class="py-6 text-center text-slate-400">
+                      Carregando consultas...
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      </section>
-    </main>
+        </section>
 
-    <!-- MODAL: NOVO AGENDAMENTO -->
-    <div
-      id="modal-agendamento"
-      class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
-    >
-      <div
-        class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100"
+        <!-- TAB 4: PSICÓLOGOS -->
+        <section id="tab-psicologos" class="tab-content hidden space-y-5">
+          <div
+            class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
+          >
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">Psicólogos</h1>
+              <p class="text-sm text-slate-500">
+                Gerencie profissionais, CRP, especialidades e intervalos de
+                atendimento.
+              </p>
+            </div>
+            <button
+              data-action="openModal"
+              data-arg="modal-psicologo"
+              class="py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm flex items-center space-x-2 shadow-sm transition"
+            >
+              <i class="bi bi-person-plus"></i>
+              <span>Novo Psicólogo</span>
+            </button>
+          </div>
+
+          <div
+            id="psicologos-grid"
+            class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
+          >
+            <div class="col-span-full py-12 text-center text-slate-400">
+              Carregando psicólogos...
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Barra de Navegação Inferior / Mobile para facilitar acesso em telas estreitas -->
+      <nav
+        aria-label="Navegação mobile"
+        class="md:hidden sticky bottom-0 z-20 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around"
       >
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-bold text-slate-900">Novo Agendamento</h3>
-          <button
-            data-action="closeModal"
-            data-arg="modal-agendamento"
-            class="text-slate-400 hover:text-slate-600"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <form
-          id="form-agendamento"
-          data-submit-action="salvarAgendamento"
-          class="space-y-4"
+        <button
+          data-action="switchTab"
+          data-arg="calendario"
+          class="flex flex-col items-center py-1 px-3 text-xs font-semibold text-teal-700"
         >
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Psicólogo Responsável *</label
+          <i class="bi bi-calendar3 text-base"></i>
+          <span>Calendário</span>
+        </button>
+        <button
+          data-action="switchTab"
+          data-arg="consultas"
+          class="flex flex-col items-center py-1 px-3 text-xs font-medium text-slate-600"
+        >
+          <i class="bi bi-calendar-event text-base"></i>
+          <span>Consultas</span>
+        </button>
+        <button
+          data-action="switchTab"
+          data-arg="psicologos"
+          class="flex flex-col items-center py-1 px-3 text-xs font-medium text-slate-600"
+        >
+          <i class="bi bi-person-badge text-base"></i>
+          <span>Psicólogos</span>
+        </button>
+      </nav>
+
+      <!-- MODAL: AUTENTICAÇÃO (LOGIN / REGISTRO) -->
+      <div
+        id="modal-auth"
+        class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden"
+        >
+          <div
+            class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"
+          >
+            <h3
+              id="auth-modal-title"
+              class="text-lg font-bold text-slate-900"
             >
-            <select
-              id="ag-psicologo"
-              required
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            ></select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Paciente *</label
+              Entrar na AgendaPsi
+            </h3>
+            <button
+              data-action="closeModal"
+              data-arg="modal-auth"
+              class="text-slate-400 hover:text-slate-700 p-1"
             >
-            <select
-              id="ag-paciente"
-              required
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            ></select>
+              <i class="bi bi-x-lg"></i>
+            </button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Início da Consulta *</label
-              >
-              <input
-                type="datetime-local"
-                id="ag-inicio"
-                required
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Término da Consulta *</label
-              >
-              <input
-                type="datetime-local"
-                id="ag-fim"
-                required
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-              />
-            </div>
+
+          <div class="flex border-b border-slate-100 text-sm font-semibold">
+            <button
+              id="tab-btn-login"
+              data-action="alternarAbaAuth"
+              data-arg="login"
+              class="flex-1 py-2 text-teal-600 border-b-2 border-teal-600"
+            >
+              Entrar
+            </button>
+            <button
+              id="tab-btn-registro"
+              data-action="alternarAbaAuth"
+              data-arg="registro"
+              class="flex-1 py-2 text-slate-500 hover:text-slate-800"
+            >
+              Criar Conta
+            </button>
           </div>
-          <div class="grid grid-cols-2 gap-3">
+
+          <div class="p-6">
+            <form
+              id="form-login"
+              data-submit-action="fazerLogin"
+              class="space-y-4"
+            >
+              <div
+                id="login-error"
+                class="hidden p-3 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200"
+              ></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >E-mail</label
+                >
+                <input
+                  id="login-email"
+                  type="email"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  placeholder="seu@email.com"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Senha</label
+                >
+                <input
+                  id="login-senha"
+                  type="password"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  placeholder="••••••••"
+                />
+              </div>
+              <button
+                type="submit"
+                class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition"
+              >
+                Acessar Sistema
+              </button>
+            </form>
+
+            <form
+              id="form-registro"
+              data-submit-action="fazerRegistro"
+              class="hidden space-y-4"
+            >
+              <div
+                id="reg-error"
+                class="hidden p-3 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200"
+              ></div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Nome completo</label
+                >
+                <input
+                  id="reg-nome"
+                  type="text"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >E-mail</label
+                >
+                <input
+                  id="reg-email"
+                  type="email"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Senha</label
+                >
+                <input
+                  id="reg-senha"
+                  type="password"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Perfil</label
+                >
+                <select
+                  id="reg-perfil"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                >
+                  <option value="Recepcionista">Recepcionista</option>
+                  <option value="Psicologo">Psicólogo</option>
+                  <option value="Admin">Admin</option>
+                </select>
+              </div>
+              <button
+                type="submit"
+                class="w-full py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition"
+              >
+                Cadastrar e Entrar
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: NOVO AGENDAMENTO -->
+      <div
+        id="modal-agendamento"
+        class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          class="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-xl overflow-hidden"
+        >
+          <div
+            class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"
+          >
+            <h3 class="text-lg font-bold text-slate-900">Nova Consulta</h3>
+            <button
+              data-action="closeModal"
+              data-arg="modal-agendamento"
+              class="text-slate-400 hover:text-slate-700 p-1"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <form
+            id="form-agendamento"
+            data-submit-action="salvarAgendamento"
+            class="p-6 space-y-4"
+          >
+            <div
+              id="ag-error"
+              class="hidden p-3 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200"
+            ></div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Modalidade</label
+                >Psicólogo</label
               >
               <select
-                id="ag-tipo"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
+                id="ag-psicologo"
+                required
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
               >
-                <option value="Presencial">Presencial</option>
-                <option value="Online">Online</option>
+                <option value="">Selecione o Psicólogo...</option>
               </select>
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Valor da Sessão (R$)</label
+                >Nome do Paciente</label
               >
               <input
-                type="number"
-                id="ag-valor"
-                value="200"
-                min="0"
-                step="10"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-              />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Observações Clínicas</label
-            >
-            <textarea
-              id="ag-obs"
-              rows="2"
-              placeholder="Informações preliminares da sessão..."
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            ></textarea>
-          </div>
-          <div
-            id="ag-error"
-            class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-          ></div>
-          <div class="flex justify-end space-x-2 pt-2">
-            <button
-              type="button"
-              data-action="closeModal"
-              data-arg="modal-agendamento"
-              class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm"
-            >
-              Confirmar Agendamento
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL: CADASTRAR PACIENTE -->
-    <div
-      id="modal-paciente"
-      class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
-    >
-      <div
-        class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100"
-      >
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-bold text-slate-900">Novo Paciente</h3>
-          <button
-            data-action="closeModal"
-            data-arg="modal-paciente"
-            class="text-slate-400 hover:text-slate-600"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <form
-          id="form-paciente"
-          data-submit-action="salvarPaciente"
-          class="space-y-4"
-        >
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Nome Completo *</label
-            >
-            <input
-              type="text"
-              id="pac-nome"
-              required
-              placeholder="Ex: Camila Soares"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Telefone *</label
-              >
-              <input
+                id="ag-paciente-nome"
                 type="text"
-                id="pac-tel"
                 required
-                placeholder="(11) 98888-7777"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                placeholder="Nome completo"
               />
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >CPF</label
-              >
-              <input
-                type="text"
-                id="pac-cpf"
-                placeholder="000.000.000-00"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-              />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >E-mail</label
-            >
-            <input
-              type="email"
-              id="pac-email"
-              placeholder="paciente@exemplo.com"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div
-            id="pac-error"
-            class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-          ></div>
-          <div class="flex justify-end space-x-2 pt-2">
-            <button
-              type="button"
-              data-action="closeModal"
-              data-arg="modal-paciente"
-              class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm"
-            >
-              Cadastrar
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL: CADASTRAR PSICÓLOGO -->
-    <div
-      id="modal-psicologo"
-      class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
-    >
-      <div
-        class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100"
-      >
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-bold text-slate-900">Novo Psicólogo</h3>
-          <button
-            data-action="closeModal"
-            data-arg="modal-psicologo"
-            class="text-slate-400 hover:text-slate-600"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-        <form
-          id="form-psicologo"
-          data-submit-action="salvarPsicologo"
-          class="space-y-4"
-        >
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Nome Completo *</label
-            >
-            <input
-              type="text"
-              id="psi-nome"
-              required
-              placeholder="Ex: Dr. Lucas Ramos"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Número do CRP *</label
-              >
-              <input
-                type="text"
-                id="psi-crp"
-                required
-                placeholder="06/123456"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-              />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1"
-                >Telefone *</label
-              >
-              <input
-                type="text"
-                id="psi-tel"
-                required
-                placeholder="(11) 99999-8888"
-                class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-              />
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >E-mail Profissional *</label
-            >
-            <input
-              type="email"
-              id="psi-email"
-              required
-              placeholder="psicologo@clinica.com"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Especialidades (separadas por vírgula)</label
-            >
-            <input
-              type="text"
-              id="psi-espec"
-              placeholder="TCC, Psicanálise, Gestalt"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div
-            id="psi-error"
-            class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-          ></div>
-          <div class="flex justify-end space-x-2 pt-2">
-            <button
-              type="button"
-              data-action="closeModal"
-              data-arg="modal-psicologo"
-              class="px-4 py-2 text-sm font-semibold rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200"
-            >
-              Cancelar
-            </button>
-            <button
-              type="submit"
-              class="px-5 py-2 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm"
-            >
-              Cadastrar
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL: AUTENTICAÇÃO (LOGIN / REGISTRO) -->
-    <div
-      id="modal-auth"
-      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
-    >
-      <div
-        class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100"
-      >
-        <div class="flex items-center justify-between mb-4">
-          <div class="flex items-center space-x-2">
-            <div
-              class="w-8 h-8 rounded-lg bg-teal-600 text-white flex items-center justify-center font-bold text-base shadow-sm"
-            >
-              <i class="bi bi-shield-lock"></i>
-            </div>
-            <h3 class="text-lg font-bold text-slate-900" id="auth-modal-title">
-              Entrar na AgendaPsi
-            </h3>
-          </div>
-          <button
-            data-action="closeModal"
-            data-arg="modal-auth"
-            class="text-slate-400 hover:text-slate-600"
-          >
-            <i class="bi bi-x-lg"></i>
-          </button>
-        </div>
-
-        <!-- Abas de seleção Login / Cadastro -->
-        <div class="flex border-b border-slate-200 mb-4 text-sm font-semibold">
-          <button
-            id="tab-btn-login"
-            data-action="alternarAbaAuth"
-            data-arg="login"
-            class="flex-1 py-2 text-teal-600 border-b-2 border-teal-600"
-          >
-            Entrar
-          </button>
-          <button
-            id="tab-btn-registro"
-            data-action="alternarAbaAuth"
-            data-arg="registro"
-            class="flex-1 py-2 text-slate-500 hover:text-slate-800"
-          >
-            Criar Conta
-          </button>
-        </div>
-
-        <!-- FORMULÁRIO DE LOGIN -->
-        <form id="form-login" data-submit-action="fazerLogin" class="space-y-4">
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >E-mail</label
-            >
-            <input
-              type="email"
-              id="login-email"
-              required
-              placeholder="seu.email@clinica.com"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Senha</label
-            >
-            <input
-              type="password"
-              id="login-senha"
-              required
-              placeholder="••••••••"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-teal-500"
-            />
-          </div>
-          <div
-            id="login-error"
-            class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-          ></div>
-          <button
-            type="submit"
-            class="w-full py-2.5 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition"
-          >
-            Entrar
-          </button>
-        </form>
-
-        <!-- FORMULÁRIO DE REGISTRO (INICIALMENTE OCULTO) -->
-        <form
-          id="form-registro"
-          data-submit-action="fazerRegistro"
-          class="space-y-3 hidden"
-        >
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Nome Completo *</label
-            >
-            <input
-              type="text"
-              id="reg-nome"
-              required
-              placeholder="Ex: Dra. Mariana Costa"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >E-mail *</label
-            >
-            <input
-              type="email"
-              id="reg-email"
-              required
-              placeholder="mariana@clinica.com"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Senha * (mínimo 6 caracteres)</label
-            >
-            <input
-              type="password"
-              id="reg-senha"
-              required
-              minlength="6"
-              placeholder="••••••••"
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm"
-            />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-700 mb-1"
-              >Perfil de Acesso *</label
-            >
-            <select
-              id="reg-perfil"
-              required
-              class="w-full border border-slate-200 rounded-lg p-2.5 text-sm bg-white"
-            >
-              <option value="Psicologo">Psicólogo(a)</option>
-              <option value="Recepcionista">Recepcionista</option>
-              <option value="Admin">Administrador(a)</option>
-            </select>
-          </div>
-          <div
-            id="reg-error"
-            class="hidden p-3 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-          ></div>
-          <button
-            type="submit"
-            class="w-full py-2.5 text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm transition"
-          >
-            Cadastrar Conta
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <!-- MODAL: PRONTUÁRIO & EVOLUÇÕES CLÍNICAS (LGPD / CFP) -->
-    <div
-      id="modal-prontuario"
-      class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4"
-    >
-      <div
-        class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col p-6 shadow-2xl border border-slate-100"
-      >
-        <div
-          class="flex items-center justify-between pb-4 border-b border-slate-200"
-        >
-          <div class="flex items-center space-x-3">
-            <div
-              class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center font-bold text-lg shadow-sm"
-            >
-              <i class="bi bi-journal-medical"></i>
-            </div>
-            <div>
-              <h3
-                class="text-lg font-bold text-slate-900"
-                id="pront-paciente-nome"
-              >
-                Prontuário Clínico
-              </h3>
-              <div class="flex items-center space-x-2 text-xs">
-                <span class="text-slate-500 font-medium"
-                  >Registro de Evolução de Sessão</span
-                >
-                <span
-                  class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 flex items-center"
-                >
-                  <i class="bi bi-shield-lock-fill mr-1 text-emerald-600"></i>
-                  Criptografia AES-256-GCM
-                </span>
-              </div>
-            </div>
-          </div>
-          <button
-            data-action="closeModal"
-            data-arg="modal-prontuario"
-            class="text-slate-400 hover:text-slate-600"
-          >
-            <i class="bi bi-x-lg text-lg"></i>
-          </button>
-        </div>
-
-        <div class="flex-1 overflow-y-auto py-4 space-y-6">
-          <!-- Form para Nova Evolução -->
-          <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
-              <i class="bi bi-plus-circle text-teal-600 mr-1.5"></i> Registrar
-              Nova Evolução de Sessão
-            </h4>
-            <form
-              id="form-prontuario"
-              data-submit-action="salvarEvolucao"
-              class="space-y-3"
-            >
-              <input type="hidden" id="pront-paciente-id" />
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div class="md:col-span-2">
-                  <label class="block text-xs font-semibold text-slate-700 mb-1"
-                    >Título da Sessão / Tema *</label
-                  >
-                  <input
-                    type="text"
-                    id="pront-titulo"
-                    required
-                    placeholder="Ex: Sessão 04 - Manejo de Ansiedade e RPD"
-                    class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white"
-                  />
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1"
-                    >Humor do Paciente</label
-                  >
-                  <select
-                    id="pront-humor"
-                    class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white"
-                  >
-                    <option value="Estável">Estável</option>
-                    <option value="Ansioso">Ansioso</option>
-                    <option value="Depressivo">Depressivo</option>
-                    <option value="Eufórico">Eufórico</option>
-                    <option value="Irritado">Irritado</option>
-                    <option value="Em Crise">Em Crise</option>
-                    <option value="Outro">Outro</option>
-                  </select>
-                </div>
-              </div>
-
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1"
-                  >Anotações Clínicas Confidenciais *</label
-                >
-                <textarea
-                  id="pront-anotacoes"
-                  required
-                  rows="3"
-                  placeholder="Relato de humor, queixas, hipóteses diagnósticas e intervenções realizadas..."
-                  class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white focus:ring-2 focus:ring-teal-500"
-                ></textarea>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1"
-                  >Plano Terapêutico & Tarefas de Casa</label
+                  >Telefone</label
                 >
                 <input
+                  id="ag-paciente-telefone"
                   type="text"
-                  id="pront-plano"
-                  placeholder="Tarefas inter-sessão, metas para a próxima sessão..."
-                  class="w-full border border-slate-200 rounded-lg p-2 text-sm bg-white"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                  placeholder="(11) 99999-9999"
                 />
               </div>
-
-              <div
-                id="pront-error"
-                class="hidden p-2 rounded-lg bg-red-50 text-red-700 text-xs font-medium border border-red-200"
-              ></div>
-
-              <div class="flex justify-end">
-                <button
-                  type="submit"
-                  class="px-4 py-2 text-xs font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 shadow-sm flex items-center"
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >E-mail</label
                 >
-                  <i class="bi bi-lock-fill mr-1.5"></i> Salvar Evolução
-                  Criptografada
-                </button>
+                <input
+                  id="ag-paciente-email"
+                  type="email"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                />
               </div>
-            </form>
-          </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Início</label
+                >
+                <input
+                  id="ag-inicio"
+                  type="datetime-local"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Fim</label
+                >
+                <input
+                  id="ag-fim"
+                  type="datetime-local"
+                  required
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Tipo de Sessão</label
+                >
+                <select
+                  id="ag-tipo"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white"
+                >
+                  <option value="Presencial">Presencial</option>
+                  <option value="Online">Online</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Valor (R$)</label
+                >
+                <input
+                  id="ag-valor"
+                  type="number"
+                  step="0.01"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                  placeholder="0.00"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1"
+                >Observações</label
+              >
+              <textarea
+                id="ag-obs"
+                rows="2"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+              ></textarea>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                data-action="closeModal"
+                data-arg="modal-agendamento"
+                class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white"
+              >
+                Salvar Consulta
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
-          <!-- Histórico de Evoluções (Timeline) -->
-          <div>
-            <h4 class="text-sm font-bold text-slate-900 mb-3 flex items-center">
-              <i class="bi bi-clock-history text-slate-600 mr-1.5"></i>
-              Histórico de Evoluções
-            </h4>
-            <div id="prontuario-timeline" class="space-y-3">
-              <div class="py-8 text-center text-slate-400 text-xs">
-                Carregando histórico...
+      <!-- MODAL: NOVO PSICÓLOGO -->
+      <div
+        id="modal-psicologo"
+        class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden"
+        >
+          <div
+            class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"
+          >
+            <h3 class="text-lg font-bold text-slate-900">Novo Psicólogo</h3>
+            <button
+              data-action="closeModal"
+              data-arg="modal-psicologo"
+              class="text-slate-400 hover:text-slate-700 p-1"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <form
+            id="form-psicologo"
+            data-submit-action="salvarPsicologo"
+            class="p-6 space-y-4"
+          >
+            <div
+              id="psi-error"
+              class="hidden p-3 rounded-lg bg-rose-50 text-rose-700 text-xs font-medium border border-rose-200"
+            ></div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1"
+                >Nome</label
+              >
+              <input
+                id="psi-nome"
+                type="text"
+                required
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1"
+                >CRP</label
+              >
+              <input
+                id="psi-crp"
+                type="text"
+                required
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                placeholder="06/123456"
+              />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >Telefone</label
+                >
+                <input
+                  id="psi-tel"
+                  type="text"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                />
               </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1"
+                  >E-mail</label
+                >
+                <input
+                  id="psi-email"
+                  type="email"
+                  class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1"
+                >Especialidades (separadas por vírgula)</label
+              >
+              <input
+                id="psi-espec"
+                type="text"
+                class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm"
+                placeholder="TCC, Ansiedade, Infantil"
+              />
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                data-action="closeModal"
+                data-arg="modal-psicologo"
+                class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white"
+              >
+                Salvar Psicólogo
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: DETALHE DA CONSULTA -->
+      <div
+        id="modal-detalhe-agendamento"
+        class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      >
+        <div
+          class="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-xl overflow-hidden"
+        >
+          <div
+            class="px-6 py-4 border-b border-slate-100 flex items-center justify-between"
+          >
+            <div class="flex items-center gap-2">
+              <h3
+                id="detalhe-paciente-nome"
+                class="text-base font-bold text-slate-900"
+              >
+                Detalhes da Consulta
+              </h3>
+              <span
+                id="detalhe-status-badge"
+                class="px-2 py-0.5 rounded text-xs font-semibold bg-slate-100 text-slate-700"
+                >--</span
+              >
+            </div>
+            <button
+              data-action="closeModal"
+              data-arg="modal-detalhe-agendamento"
+              class="text-slate-400 hover:text-slate-700 p-1"
+            >
+              <i class="bi bi-x-lg"></i>
+            </button>
+          </div>
+          <div class="p-6 space-y-3 text-xs text-slate-700">
+            <div>
+              <span class="font-semibold text-slate-500 block">Horário</span>
+              <span id="detalhe-horario" class="font-medium text-slate-900"
+                >--</span
+              >
+            </div>
+            <div>
+              <span class="font-semibold text-slate-500 block">Profissional</span>
+              <span id="detalhe-psicologo" class="font-medium text-slate-900"
+                >--</span
+              >
+              <span id="detalhe-crp" class="text-slate-500 ml-1"></span>
+            </div>
+            <div class="flex justify-between">
+              <span id="detalhe-tipo-valor">--</span>
+              <span id="detalhe-pagamento">--</span>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-1">
+              <div id="detalhe-paciente-tel">--</div>
+              <div id="detalhe-paciente-email">--</div>
+            </div>
+            <div
+              id="detalhe-obs-container"
+              class="hidden p-2.5 rounded-lg bg-slate-50 border border-slate-200"
+            >
+              <span class="font-semibold block mb-0.5">Observações:</span>
+              <p id="detalhe-obs"></p>
+            </div>
+            <div id="detalhe-acoes-status" class="space-y-2 pt-2"></div>
+            <div class="flex justify-between items-center pt-3 border-t border-slate-100">
+              <button
+                id="detalhe-btn-cancelar"
+                class="text-xs font-semibold text-rose-600 hover:text-rose-800"
+              >
+                Cancelar consulta
+              </button>
+              <button
+                id="detalhe-btn-prontuario"
+                class="hidden text-xs font-semibold text-teal-700 hover:underline"
+              >
+                Abrir Prontuário
+              </button>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <script src="/js/app.js" defer></script>
-  </body>
-</html>
+      <!-- Container de Toasts -->
+      <div
+        id="toast-container"
+        class="fixed bottom-16 md:bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full"
+      ></div>
+
+      <!-- Ajuste o caminho abaixo conforme o nome do seu arquivo JS (ex.: /js/app.js ou /app.js) -->
+      <script src="/js/app.js"></script>
+    </body>
+  </html>
+              
+          

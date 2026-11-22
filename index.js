@@ -22,7 +22,9 @@ const startServer = async () => {
 
 // Graceful Shutdown
 const gracefulShutdown = async (signal) => {
-  console.log(`\nSinal ${signal} recebido. Encerrando servidor graciosamente...`);
+  console.log(
+    `\nSinal ${signal} recebido. Encerrando servidor graciosamente...`,
+  );
 
   if (server) {
     server.close(async () => {

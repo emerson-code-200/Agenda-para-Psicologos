@@ -6,10 +6,17 @@ const mongoose = require("mongoose");
 const swaggerUi = require("swagger-ui-express");
 const swaggerDocument = require("./docs/swagger.json");
 const routes = require("./routes");
+const { connectDB } = require("./config/db");
 const { apiLimiter } = require("./middlewares/rateLimiter.middleware");
-const { errorHandler, notFoundHandler } = require("./middlewares/error.middleware");
+const {
+  errorHandler,
+  notFoundHandler,
+} = require("./middlewares/error.middleware");
 
 const app = express();
+
+// Necessário atrás de proxies reversos (como a Vercel) para rate-limit e IPs reais
+app.set("trust proxy", 1);
 
 // Proteção avançada de cabeçalhos HTTP com Helmet (CSP, HSTS, noSniff, frameguard)
 app.use(
@@ -17,9 +24,25 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://cdn.tailwindcss.com"],
-        styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://fonts.googleapis.com"],
-        fontSrc: ["'self'", "https://fonts.gstatic.com", "https://cdn.jsdelivr.net"],
+        scriptSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://cdn.jsdelivr.net",
+          "https://cdn.tailwindcss.com",
+        ],
+        styleSrc: [
+          "'self'",
+          "'unsafe-inline'",
+          "https://cdn.jsdelivr.net",
+          "https://fonts.googleapis.com",
+        ],
+        fontSrc: [
+          "'self'",
+          "data:",
+          "https://fonts.gstatic.com",
+          "https://cdn.jsdelivr.net",
+        ],
+        connectSrc: ["'self'", "https://cdn.jsdelivr.net"],
         imgSrc: ["'self'", "data:", "https:"],
         objectSrc: ["'none'"],
       },
@@ -34,7 +57,7 @@ app.use(
     },
     noSniff: true,
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
-  })
+  }),
 );
 
 // Suporte a CORS
@@ -53,9 +76,30 @@ app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 // Rate Limiting global para a API
 app.use("/api", apiLimiter);
 
+// Garante conexão com o banco em ambientes serverless antes das rotas da API
+app.use("/api", async (req, res, next) => {
+  try {
+    if (process.env.NODE_ENV !== "test") {
+      await connectDB();
+    }
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
 // Endpoint de Health Check para observabilidade e balanceadores de carga
-app.get("/health", (req, res) => {
-  const dbStatus = mongoose.connection.readyState === 1 ? "connected" : "disconnected";
+app.get("/health", async (req, res) => {
+  if (process.env.NODE_ENV !== "test" && mongoose.connection.readyState !== 1) {
+    try {
+      await connectDB();
+    } catch (_) {
+      // status será refletido abaixo
+    }
+  }
+
+  const dbStatus =
+    mongoose.connection.readyState === 1 ? "connected" : "disconnected";
   const isHealthy = dbStatus === "connected" || process.env.NODE_ENV === "test";
 
   res.status(isHealthy ? 200 : 503).json({

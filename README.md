@@ -8,8 +8,9 @@ Sistema full-stack com backend escalável, documentação OpenAPI interativa, in
 
 1. **Prevenção Rigorosa de Conflitos e Intervalo Obrigatório de 10 minutos**:
    - Algoritmo de verificação temporal que bloqueia agendamentos sobrepostos ou que desrespeitem o intervalo mínimo obrigatório de 10 minutos entre consultas do mesmo psicólogo.
-2. **Interface Visual Integrada (Dashboard Web)**:
+2. **Interface Visual Integrada (Dashboard Web & Calendário Interativo)**:
    - Dashboard responsivo servido em `http://localhost:3000/` com indicadores financeiros, grade de consultas, cadastro rápido de pacientes e psicólogos com validações em tempo real.
+   - **Calendário Completo (FullCalendar 6)**: Visualização por **Mês, Semana e Dia**, suporte nativo a **Arrastar e Soltar (Drag & Drop)** para reagendamentos instantâneos, **Redimensionamento de Eventos (Resize)** para ajuste de duração, criação rápida ao clicar em horários vagos e validação automática do intervalo de 10 min com reversão imediata em caso de conflito.
 3. **Documentação Interativa Swagger / OpenAPI 3.0**:
    - Disponível em `http://localhost:3000/api-docs` para exploração e testes imediatos de todos os endpoints.
 4. **Módulo de Autenticação e Controle de Acesso (JWT + bcrypt)**:
@@ -92,6 +93,7 @@ Agenda para Psicologos/
 ### 1. Via Docker Compose (Mais Rápido e Recomendado)
 
 Execute um único comando para inicializar o banco de dados MongoDB e a aplicação:
+bnn
 
 ```bash
 docker-compose up -d --build

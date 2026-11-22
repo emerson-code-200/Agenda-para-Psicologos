@@ -10,7 +10,22 @@ const agendamentoSchema = new mongoose.Schema(
     paciente: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Paciente",
-      required: [true, "O paciente é obrigatório para criar um agendamento"],
+      required: false,
+    },
+    pacienteNome: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    pacienteTelefone: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+    pacienteEmail: {
+      type: String,
+      trim: true,
+      default: "",
     },
     dataHoraInicio: {
       type: Date,
@@ -51,6 +66,11 @@ const agendamentoSchema = new mongoose.Schema(
       trim: true,
     },
     motivoCancelamento: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    linkVideoconferencia: {
       type: String,
       default: "",
       trim: true,
