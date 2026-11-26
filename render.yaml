@@ -2,7 +2,7 @@ services:
   - type: web
     name: agenda-psicologos-api
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci
     startCommand: node index.js
     envVars:
@@ -11,14 +11,13 @@ services:
       - key: PORT
         value: 10000
       - key: MONGO_URI
-        fromDatabase:
-          name: agenda-psicologos-db
-          property: connectionString
+        sync: false
       - key: JWT_SECRET
         generateValue: true
+      - key: ENCRYPTION_KEY
+        sync: false
 
 databases:
   - name: agenda-psicologos-db
     databaseName: agenda_psicologos
-    plan: starter
-
+    plan: free 
