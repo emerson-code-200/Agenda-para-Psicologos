@@ -1,3 +1,7 @@
+const crypto = require("node:crypto");
+if (!global.crypto) {
+  global.crypto = crypto;
+}
 require("dotenv").config();
 const app = require("./src/app");
 const { connectDB, disconnectDB } = require("./src/config/db");

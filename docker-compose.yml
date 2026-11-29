@@ -17,13 +17,10 @@ services:
         condition: service_healthy
     networks:
       - app_network
-
   mongodb:
     image: mongo:7-jammy
     container_name: agenda_psicologos_db
     restart: unless-stopped
-    ports:
-      - "27017:27017"
     volumes:
       - mongodb_data:/data/db
     networks:
