@@ -21,10 +21,10 @@ COPY --chown=node:node package*.json ./
 COPY --chown=node:node src ./src
 # Se o seu ponto de entrada for index.js na raiz e ele existir no commit, mantenha a linha abaixo;
 # caso o servidor suba direto por src/app.js, ajuste o CMD para ["node", "src/app.js"]
-COPY --chown=node:node index.js ./
+COPY COPY --chown=node:node app.js ./
 
 USER node
 
 EXPOSE 3000
 
-CMD ["node", "index.js"]
+CMD ["node", "src/app.js
