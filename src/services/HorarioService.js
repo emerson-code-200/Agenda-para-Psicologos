@@ -31,8 +31,10 @@ async function verificarDentroHorarioTrabalho(
   const diaSemana = dataHoraInicio.getUTCDay();
   const inicioMin =
     dataHoraInicio.getUTCHours() * 60 + dataHoraInicio.getUTCMinutes();
-  const fimMin =
-    dataHoraFim.getUTCHours() * 60 + dataHoraFim.getUTCMinutes();
+  const diffMin = Math.round(
+    (dataHoraFim.getTime() - dataHoraInicio.getTime()) / 60000
+  );
+  const fimMin = inicioMin + diffMin;
 
   const horarios = await HorarioTrabalho.find({
     psicologo: psicologoId,
@@ -175,9 +177,12 @@ async function listarBloqueios(psicologoId, { de, ate } = {}) {
   const filtro = { psicologo: psicologoId };
 
   if (de || ate) {
-    filtro.dataInicio = {};
-    if (de) filtro.dataInicio.$gte = new Date(de);
-    if (ate) filtro.dataInicio.$lte = new Date(ate);
+    const range = {};
+    if (de && !isNaN(new Date(de).getTime())) range.$gte = new Date(de);
+    if (ate && !isNaN(new Date(ate).getTime())) range.$lte = new Date(ate);
+    if (Object.keys(range).length > 0) {
+      filtro.dataInicio = range;
+    }
   }
 
   return BloqueioAgenda.find(filtro).sort({ dataInicio: 1 });

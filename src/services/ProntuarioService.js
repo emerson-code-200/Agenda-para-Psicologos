@@ -78,8 +78,9 @@ class ProntuarioService {
     }
 
     const filtro = { paciente: pacienteId };
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
-    const limiteNumerico = Math.max(1, Math.min(100, parseInt(limit, 10)));
+    const paginaNum = Math.max(1, parseInt(page, 10) || 1);
+    const limiteNumerico = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+    const skip = (paginaNum - 1) * limiteNumerico;
 
     const [total, evolucoes] = await Promise.all([
       Prontuario.countDocuments(filtro),
@@ -92,7 +93,7 @@ class ProntuarioService {
 
     return {
       total,
-      pagina: parseInt(page, 10),
+      pagina: paginaNum,
       limite: limiteNumerico,
       totalPaginas: Math.ceil(total / limiteNumerico),
       dados: evolucoes.map((e) => this.formatarRetorno(e)),

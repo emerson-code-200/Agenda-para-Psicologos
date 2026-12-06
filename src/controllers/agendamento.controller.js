@@ -80,7 +80,12 @@ class AgendamentoController {
 
   static async relatorio(req, res, next) {
     try {
-      const { dataInicio, dataFim, psicologoId } = req.query;
+      let { dataInicio, dataFim, psicologoId } = req.query;
+
+      if (req.usuario && req.usuario.perfil === "Psicologo" && req.usuario.psicologoId) {
+        psicologoId = req.usuario.psicologoId;
+      }
+
       const relatorio = await AgendamentoService.obterRelatorio({
         dataInicio,
         dataFim,

@@ -166,7 +166,7 @@ class AgendamentoService {
       psicologoId,
       dataInicio,
       dataFim,
-      intervaloMinutos: dados.intervaloMinutos || INTERVALO_PADRAO_MINUTOS,
+      intervaloMinutos: dados.intervaloMinutos ?? INTERVALO_PADRAO_MINUTOS,
     });
 
     if (temConflitoPsicologo) {
@@ -230,13 +230,17 @@ class AgendamentoService {
     if (status) filtro.status = status;
 
     if (dataInicio || dataFim) {
-      filtro.dataHoraInicio = {};
-      if (dataInicio && !isNaN(new Date(dataInicio).getTime())) filtro.dataHoraInicio.$gte = new Date(dataInicio);
-      if (dataFim && !isNaN(new Date(dataFim).getTime())) filtro.dataHoraInicio.$lte = new Date(dataFim);
+      const range = {};
+      if (dataInicio && !isNaN(new Date(dataInicio).getTime())) range.$gte = new Date(dataInicio);
+      if (dataFim && !isNaN(new Date(dataFim).getTime())) range.$lte = new Date(dataFim);
+      if (Object.keys(range).length > 0) {
+        filtro.dataHoraInicio = range;
+      }
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
-    const limiteNumerico = Math.max(1, Math.min(1000, parseInt(limit, 10)));
+    const paginaNum = Math.max(1, parseInt(page, 10) || 1);
+    const limiteNumerico = Math.max(1, Math.min(1000, parseInt(limit, 10) || 20));
+    const skip = (paginaNum - 1) * limiteNumerico;
 
     const [total, agendamentos] = await Promise.all([
       Agendamento.countDocuments(filtro),
@@ -250,7 +254,7 @@ class AgendamentoService {
 
     return {
       total,
-      pagina: parseInt(page, 10),
+      pagina: paginaNum,
       limite: limiteNumerico,
       totalPaginas: Math.ceil(total / limiteNumerico),
       dados: agendamentos,
@@ -349,7 +353,7 @@ class AgendamentoService {
         dataInicio,
         dataFim,
         agendamentoIdIgnorar: id,
-        intervaloMinutos: dados.intervaloMinutos || INTERVALO_PADRAO_MINUTOS,
+        intervaloMinutos: dados.intervaloMinutos ?? INTERVALO_PADRAO_MINUTOS,
       });
 
       if (temConflitoPsicologo) {
@@ -362,7 +366,7 @@ class AgendamentoService {
     }
 
     // Se houve alteração de horário ou troca de paciente, valida conflito de agenda do paciente
-    if (alterouHorarioOuProfissional || alterouPaciente) {
+    if (pacienteId && (alterouHorarioOuProfissional || alterouPaciente)) {
       const temConflitoPaciente = await AgendamentoService.verificarConflitoPaciente({
         pacienteId,
         dataInicio,
@@ -419,9 +423,12 @@ class AgendamentoService {
     }
 
     if (dataInicio || dataFim) {
-      match.dataHoraInicio = {};
-      if (dataInicio && !isNaN(new Date(dataInicio).getTime())) match.dataHoraInicio.$gte = new Date(dataInicio);
-      if (dataFim && !isNaN(new Date(dataFim).getTime())) match.dataHoraInicio.$lte = new Date(dataFim);
+      const range = {};
+      if (dataInicio && !isNaN(new Date(dataInicio).getTime())) range.$gte = new Date(dataInicio);
+      if (dataFim && !isNaN(new Date(dataFim).getTime())) range.$lte = new Date(dataFim);
+      if (Object.keys(range).length > 0) {
+        match.dataHoraInicio = range;
+      }
     }
 
     const estatisticas = await Agendamento.aggregate([

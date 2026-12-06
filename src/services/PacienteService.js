@@ -38,8 +38,9 @@ class PacienteService {
       filtro.$or = [{ nome: regex }, { email: regex }, { cpf: regex }, { telefone: regex }];
     }
 
-    const skip = (Math.max(1, parseInt(page, 10)) - 1) * Math.max(1, parseInt(limit, 10));
-    const limiteNumerico = Math.max(1, Math.min(100, parseInt(limit, 10)));
+    const paginaNum = Math.max(1, parseInt(page, 10) || 1);
+    const limiteNumerico = Math.max(1, Math.min(100, parseInt(limit, 10) || 20));
+    const skip = (paginaNum - 1) * limiteNumerico;
 
     const [total, pacientes] = await Promise.all([
       Paciente.countDocuments(filtro),
@@ -48,7 +49,7 @@ class PacienteService {
 
     return {
       total,
-      pagina: parseInt(page, 10),
+      pagina: paginaNum,
       limite: limiteNumerico,
       totalPaginas: Math.ceil(total / limiteNumerico),
       dados: pacientes,

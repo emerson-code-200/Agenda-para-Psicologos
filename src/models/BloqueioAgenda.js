@@ -40,14 +40,13 @@ const BloqueioAgendaSchema = new mongoose.Schema(
 );
 
 // Validação: dataFim deve ser DEPOIS de dataInicio
-BloqueioAgendaSchema.pre("validate", function (next) {
+BloqueioAgendaSchema.pre("validate", async function () {
   if (this.dataFim && this.dataInicio && this.dataFim <= this.dataInicio) {
     this.invalidate(
       "dataFim",
       "Data de fim deve ser posterior à data de início."
     );
   }
-  next();
 });
 
 // Índice composto para consultas de conflito (busca por psicólogo em intervalo)

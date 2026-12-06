@@ -79,7 +79,7 @@ app.use("/api", apiLimiter);
 // Garante conexão com o banco em ambientes serverless antes das rotas da API
 app.use("/api", async (req, res, next) => {
   try {
-    if (process.env.NODE_ENV !== "test") {
+    if (process.env.NODE_ENV !== "test" && mongoose.connection.readyState !== 1) {
       await connectDB();
     }
     next();

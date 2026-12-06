@@ -18,10 +18,12 @@ RUN mkdir -p /usr/src/app && chown -R node:node /usr/src/app
 
 COPY --chown=node:node --from=base /usr/src/app/node_modules ./node_modules
 COPY --chown=node:node package*.json ./
+COPY --chown=node:node index.js ./
+COPY --chown=node:node public ./public
 COPY --chown=node:node src ./src
 
 USER node
 
 EXPOSE 3000
 
-CMD ["node", "src/app.js"]
+CMD ["node", "index.js"]

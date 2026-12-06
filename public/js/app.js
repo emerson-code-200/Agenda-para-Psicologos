@@ -21,6 +21,7 @@ const acoesClique = {
   abrirProntuario,
   arquivarPaciente,
   desativarPsicologo,
+  atualizarStatusConsulta,
 };
 
 const acoesFormulario = {
@@ -42,6 +43,8 @@ document.addEventListener("click", (event) => {
   event.preventDefault();
   if (elemento.dataset.action === "abrirProntuario") {
     acao(elemento.dataset.id, decodeURIComponent(elemento.dataset.name));
+  } else if (elemento.dataset.action === "atualizarStatusConsulta") {
+    acao(elemento.dataset.id, elemento.dataset.status);
   } else {
     acao(elemento.dataset.arg || elemento.dataset.modal || elemento.dataset.id);
   }
@@ -380,6 +383,7 @@ async function preencherSelectsModal() {
 }
 
 async function carregarDashboard() {
+  if (!getToken()) return;
   try {
     const [relRes, pacRes, agRes] = await Promise.all([
       apiFetch("/api/agendamentos/relatorio").catch(() => null),
@@ -446,6 +450,7 @@ async function carregarDashboard() {
 }
 
 async function carregarAgendamentos() {
+  if (!getToken()) return;
   const status = document.getElementById("filter-status")?.value || "";
   const url = status
     ? `/api/agendamentos?status=${encodeURIComponent(status)}`
@@ -684,6 +689,7 @@ async function salvarEvolucao(e) {
 }
 
 async function carregarPsicologos() {
+  if (!getToken()) return;
   try {
     const res = await apiFetch("/api/psicologos");
     const data = await res.json();
@@ -1136,6 +1142,10 @@ async function fetchEventosCalendario(
   successCallback,
   failureCallback,
 ) {
+  if (!getToken()) {
+    successCallback([]);
+    return;
+  }
   const params = new URLSearchParams();
   params.set("dataInicio", fetchInfo.startStr);
   params.set("dataFim", fetchInfo.endStr);
@@ -1424,7 +1434,9 @@ function onCalendarEventClick(info) {
       if (status !== "Confirmado" && status !== "Realizado") {
         containerAcoes.innerHTML += `
           <button
-            onclick="atualizarStatusConsulta('${ag.id}', 'Confirmado')"
+            data-action="atualizarStatusConsulta"
+            data-id="${ag.id}"
+            data-status="Confirmado"
             class="w-full py-2 px-3 text-xs font-semibold rounded-lg bg-teal-600 hover:bg-teal-700 text-white transition flex items-center justify-center space-x-1.5 shadow-sm"
           >
             <i class="bi bi-check2"></i>
@@ -1436,7 +1448,9 @@ function onCalendarEventClick(info) {
       if (status !== "Realizado") {
         containerAcoes.innerHTML += `
           <button
-            onclick="atualizarStatusConsulta('${ag.id}', 'Realizado')"
+            data-action="atualizarStatusConsulta"
+            data-id="${ag.id}"
+            data-status="Realizado"
             class="w-full py-2 px-3 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center space-x-1.5 shadow-sm"
           >
             <i class="bi bi-check-all"></i>
