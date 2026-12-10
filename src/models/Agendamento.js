@@ -75,6 +75,29 @@ const agendamentoSchema = new mongoose.Schema(
       default: "",
       trim: true,
     },
+    recorrenciaId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    recorrenciaFrequencia: {
+      type: String,
+      enum: ["Nenhuma", "Semanal", "Quinzenal"],
+      default: "Nenhuma",
+    },
+    lembrete24hEnviado: {
+      type: Boolean,
+      default: false,
+    },
+    lembrete2hEnviado: {
+      type: Boolean,
+      default: false,
+    },
+    origem: {
+      type: String,
+      enum: ["Interno", "PortalPaciente"],
+      default: "Interno",
+    },
   },
   {
     timestamps: true,

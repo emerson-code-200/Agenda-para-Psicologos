@@ -11,7 +11,20 @@ router.use(autenticarToken);
 // Relatórios gerenciais e métricas financeiras (Admin e Psicólogos)
 router.get("/relatorio", autorizarPerfis("Admin", "Psicologo"), AgendamentoController.relatorio);
 
-// Criação, listagem e detalhe de agendamento
+// Disparo manual/auditoria de lembretes automáticos (Admin)
+router.post(
+  "/lembretes/disparar",
+  autorizarPerfis("Admin"),
+  AgendamentoController.dispararLembretes
+);
+
+// Criação, recorrência, listagem e detalhe de agendamento
+router.post(
+  "/recorrente",
+  agendamentoLimiter,
+  autorizarPerfis("Admin", "Psicologo", "Recepcionista"),
+  AgendamentoController.criarRecorrente
+);
 router.post(
   "/",
   agendamentoLimiter,

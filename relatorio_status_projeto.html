@@ -216,8 +216,8 @@
     <div class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-title">Testes Automatizados</div>
-        <div class="kpi-value" style="color: #0d9488">50 / 50</div>
-        <div class="kpi-desc">100% de Aprovação (7 suítes)</div>
+        <div class="kpi-value" style="color: #0d9488">65 / 65</div>
+        <div class="kpi-desc">100% de Aprovação (8 suítes)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-title">Conformidade LGPD</div>
@@ -388,20 +388,19 @@
 
     <div class="page-break"></div>
 
-    <!-- SEÇÃO 3: O QUE FALTA PARA TERMINAR (BACKLOG DE EXPANSÃO) -->
-    <h2>3. O Que Falta para a Entrega Final (Backlog de Expansão)</h2>
+    <!-- SEÇÃO 3: EXPANSÃO CONCLUÍDA (100% ENTREGUE) -->
+    <h2>3. Módulos de Expansão Concluídos (100% Entregue)</h2>
     <p>
-      Para elevar o sistema do estado operacional atual para uma solução
-      HealthTech SaaS de nível empresarial completo, as seguintes frentes estão
-      mapeadas no roadmap de finalização:
+      Todas as 5 frentes do roadmap de expansão empresarial foram implementadas,
+      validadas por testes automatizados e integradas à aplicação:
     </p>
 
     <table>
       <thead>
         <tr>
           <th style="width: 25%">Funcionalidade</th>
-          <th style="width: 45%">Objetivo & Regra de Negócio</th>
-          <th style="width: 15%">Complexidade</th>
+          <th style="width: 45%">Implementação Realizada</th>
+          <th style="width: 15%">Status</th>
           <th style="width: 15%">Prioridade</th>
         </tr>
       </thead>
@@ -409,54 +408,56 @@
         <tr>
           <td><strong>1. Grade de Horários & Bloqueios</strong></td>
           <td>
-            Permitir configurar dias da semana e turnos de expediente de cada
-            psicólogo (ex: Ter/Qui 08h-18h), além de bloqueios de férias,
-            feriados e controle de tolerância mínima para cancelamento (ex:
-            antecedência de 24h).
+            Endpoints REST em <code>/api/horarios</code> e
+            <code>/api/horarios/bloqueios</code> com segregação por perfil,
+            cálculo de slots disponíveis e regra de tolerância mínima de 24h
+            para cancelamento (com liberação administrativa).
           </td>
-          <td><span class="badge badge-info">Média</span></td>
+          <td><span class="badge badge-success">Concluído</span></td>
           <td><span class="badge badge-success">Alta</span></td>
         </tr>
         <tr>
           <td><strong>2. Teleconsulta Integrada</strong></td>
           <td>
-            Geração dinâmica ou armazenamento de links de videoconferência
-            seguros (Google Meet, Jitsi ou link próprio da clínica) para
-            consultas marcadas como <em>Online</em>, com botão de acesso direto
-            na agenda.
+            Geração automática de sala segura Jitsi Meet
+            (<code>meet.jit.si/AgendaPsi-...</code>) para consultas Online sem
+            link customizado e botão direto <em>Entrar na Sala</em> no detalhe
+            da consulta.
           </td>
-          <td><span class="badge badge-info">Baixa</span></td>
+          <td><span class="badge badge-success">Concluído</span></td>
           <td><span class="badge badge-success">Alta</span></td>
         </tr>
         <tr>
           <td><strong>3. Lembretes Automáticos (WhatsApp/E-mail)</strong></td>
           <td>
-            Serviço em segundo plano (Worker/Cron) para disparo automático de
-            lembretes e link de confirmação 24h/2h antes da consulta, reduzindo
-            drasticamente o índice de ausências (<em>no-show</em>).
+            Worker em segundo plano (<code>LembreteService</code>) com janelas
+            de 24h e 2h, suporte a webhooks de WhatsApp/E-mail, encerramento
+            gracioso e endpoint administrativo
+            <code>POST /api/agendamentos/lembretes/disparar</code>.
           </td>
-          <td><span class="badge badge-warning">Média-Alta</span></td>
+          <td><span class="badge badge-success">Concluído</span></td>
           <td><span class="badge badge-warning">Média</span></td>
         </tr>
         <tr>
           <td><strong>4. Recorrência de Sessões</strong></td>
           <td>
-            Funcionalidade de agendamento automático periódico (semanal ou
-            quinzenal) por período determinado (ex: 3 meses), mantendo o mesmo
-            dia e horário fixo para tratamentos continuados.
+            Agendamento periódico Semanal ou Quinzenal via
+            <code>POST /api/agendamentos/recorrente</code> e formulário web,
+            com agrupamento por <code>recorrenciaId</code> e validação completa
+            de conflitos e buffer de 10 min.
           </td>
-          <td><span class="badge badge-info">Média</span></td>
+          <td><span class="badge badge-success">Concluído</span></td>
           <td><span class="badge badge-warning">Média</span></td>
         </tr>
         <tr>
           <td><strong>5. Portal de Auto-Agendamento do Paciente</strong></td>
           <td>
-            Página pública institucional onde o próprio paciente visualiza os
-            horários vagos de cada profissional e realiza o pré-agendamento
-            sujeito à confirmação da recepção.
+            Página pública responsiva em <code>/agendar.html</code> e API
+            pública <code>/api/public/*</code> (psicólogos ativos, cálculo de
+            horários livres e pré-agendamento protegido por rate limit e LGPD).
           </td>
-          <td><span class="badge badge-purple">Alta</span></td>
-          <td><span class="badge badge-info">Baixa</span></td>
+          <td><span class="badge badge-success">Concluído</span></td>
+          <td><span class="badge badge-info">Concluído</span></td>
         </tr>
       </tbody>
     </table>

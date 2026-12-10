@@ -781,6 +781,14 @@ async function salvarAgendamento(e) {
     return;
   }
 
+  const frequencia =
+    document.getElementById("ag-recorrencia")?.value || "Nenhuma";
+  const quantidadeSessoes = Number(
+    document.getElementById("ag-recorrencia-qtd")?.value || 4,
+  );
+  const linkVideoconferencia =
+    document.getElementById("ag-link-video")?.value?.trim() || "";
+
   const payload = {
     psicologoId: document.getElementById("ag-psicologo")?.value,
     pacienteNome: pacNome,
@@ -791,10 +799,21 @@ async function salvarAgendamento(e) {
     tipoSessao: document.getElementById("ag-tipo")?.value || "Presencial",
     valorSessao: Number(document.getElementById("ag-valor")?.value || 0),
     observacoes: document.getElementById("ag-obs")?.value || "",
+    linkVideoconferencia,
   };
 
+  const ehRecorrente = frequencia === "Semanal" || frequencia === "Quinzenal";
+  const endpoint = ehRecorrente
+    ? "/api/agendamentos/recorrente"
+    : "/api/agendamentos";
+
+  if (ehRecorrente) {
+    payload.frequencia = frequencia;
+    payload.quantidadeSessoes = quantidadeSessoes;
+  }
+
   try {
-    const res = await apiFetch("/api/agendamentos", {
+    const res = await apiFetch(endpoint, {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -813,7 +832,12 @@ async function salvarAgendamento(e) {
     carregarDashboard();
     carregarAgendamentos();
     if (calendarInstance) calendarInstance.refetchEvents();
-    mostrarToast("Consulta agendada com sucesso!", "success");
+    mostrarToast(
+      ehRecorrente
+        ? `Série recorrente criada (${data.data?.totalCriados || quantidadeSessoes} sessões)!`
+        : "Consulta agendada com sucesso!",
+      "success",
+    );
   } catch (err) {
     if (errBox) {
       errBox.innerText = err.message || "Falha de comunicação com o servidor.";
@@ -1413,6 +1437,17 @@ function onCalendarEventClick(info) {
   const elEmail = document.getElementById("detalhe-paciente-email");
   if (elEmail) {
     elEmail.innerHTML = `<i class="bi bi-envelope text-slate-400 mr-1"></i>${pacEmail}`;
+  }
+
+  const teleBox = document.getElementById("detalhe-teleconsulta-container");
+  const teleLink = document.getElementById("detalhe-teleconsulta-link");
+  if (teleBox && teleLink) {
+    if (props.linkVideoconferencia && props.linkVideoconferencia.trim()) {
+      teleLink.href = props.linkVideoconferencia.trim();
+      teleBox.classList.remove("hidden");
+    } else {
+      teleBox.classList.add("hidden");
+    }
   }
 
   const obsBox = document.getElementById("detalhe-obs-container");

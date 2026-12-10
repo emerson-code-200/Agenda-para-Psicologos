@@ -5,6 +5,7 @@ if (!global.crypto) {
 require("dotenv").config();
 const app = require("./src/app");
 const { connectDB, disconnectDB } = require("./src/config/db");
+const LembreteService = require("./src/services/LembreteService");
 
 const PORT = process.env.PORT || 3000;
 
@@ -17,6 +18,8 @@ const startServer = async () => {
     server = app.listen(PORT, () => {
       console.log(`Servidor rodando em http://localhost:${PORT}`);
       console.log(`Ambiente: ${process.env.NODE_ENV || "development"}`);
+      // Inicia o worker de lembretes automáticos (24h e 2h antes da consulta)
+      LembreteService.iniciarAgendador();
     });
   } catch (error) {
     console.error("Falha ao inicializar o servidor:", error.message);
@@ -29,6 +32,8 @@ const gracefulShutdown = async (signal) => {
   console.log(
     `\nSinal ${signal} recebido. Encerrando servidor graciosamente...`,
   );
+
+  LembreteService.pararAgendador();
 
   if (server) {
     server.close(async () => {

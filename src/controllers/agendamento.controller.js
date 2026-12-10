@@ -1,4 +1,5 @@
 const AgendamentoService = require("../services/AgendamentoService");
+const LembreteService = require("../services/LembreteService");
 
 class AgendamentoController {
   static async criar(req, res, next) {
@@ -7,6 +8,20 @@ class AgendamentoController {
       res.status(201).json({
         success: true,
         data: agendamento,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async criarRecorrente(req, res, next) {
+    try {
+      const resultado = await AgendamentoService.criarAgendamentoRecorrente(
+        req.body,
+      );
+      res.status(201).json({
+        success: true,
+        data: resultado,
       });
     } catch (error) {
       next(error);
@@ -66,8 +81,14 @@ class AgendamentoController {
 
   static async cancelar(req, res, next) {
     try {
-      const { motivo } = req.body;
-      const agendamento = await AgendamentoService.cancelarAgendamento(req.params.id, motivo);
+      const { motivo, forcar } = req.body || {};
+      const ignorarTolerancia =
+        req.usuario?.perfil === "Admin" && Boolean(forcar);
+      const agendamento = await AgendamentoService.cancelarAgendamento(
+        req.params.id,
+        motivo,
+        { ignorarTolerancia },
+      );
       res.status(200).json({
         success: true,
         message: "Agendamento cancelado com sucesso.",
@@ -94,6 +115,18 @@ class AgendamentoController {
       res.status(200).json({
         success: true,
         data: relatorio,
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  static async dispararLembretes(req, res, next) {
+    try {
+      const resultado = await LembreteService.processarLembretesPendentes();
+      res.status(200).json({
+        success: true,
+        data: resultado,
       });
     } catch (error) {
       next(error);

@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const mongoose = require("mongoose");
 const Agendamento = require("../models/Agendamento");
 const Paciente = require("../models/Paciente");
@@ -8,6 +9,19 @@ const {
 } = require("./HorarioService");
 
 const INTERVALO_PADRAO_MINUTOS = 10;
+const TOLERANCIA_CANCELAMENTO_PADRAO_HORAS = 24;
+
+/**
+ * Gera um link único e seguro de videoconferência (Jitsi Meet por padrão)
+ * para sessões marcadas como Online quando nenhum link customizado é fornecido.
+ */
+function gerarLinkTeleconsulta() {
+  const baseUrl = (
+    process.env.TELECONSULTA_BASE_URL || "https://meet.jit.si"
+  ).replace(/\/+$/, "");
+  const codigoSala = crypto.randomBytes(8).toString("hex");
+  return `${baseUrl}/AgendaPsi-${codigoSala}`;
+}
 
 class AgendamentoService {
   /**
@@ -192,6 +206,14 @@ class AgendamentoService {
       }
     }
 
+    const tipoSessao = dados.tipoSessao || "Presencial";
+    const linkVideo =
+      dados.linkVideoconferencia && dados.linkVideoconferencia.trim()
+        ? dados.linkVideoconferencia.trim()
+        : tipoSessao === "Online"
+          ? gerarLinkTeleconsulta()
+          : "";
+
     const novoAgendamento = new Agendamento({
       psicologo: psicologoId,
       paciente: pacienteId || null,
@@ -201,14 +223,107 @@ class AgendamentoService {
       dataHoraInicio: dataInicio,
       dataHoraFim: dataFim,
       status: dados.status || "Agendado",
-      tipoSessao: dados.tipoSessao || "Presencial",
+      tipoSessao,
       valorSessao: dados.valorSessao !== undefined ? dados.valorSessao : 0,
       pago: Boolean(dados.pago),
       observacoes: dados.observacoes || "",
-      linkVideoconferencia: dados.linkVideoconferencia || "",
+      linkVideoconferencia: linkVideo,
+      recorrenciaId: dados.recorrenciaId || null,
+      recorrenciaFrequencia: dados.recorrenciaFrequencia || "Nenhuma",
+      origem: dados.origem || "Interno",
     });
 
     return await novoAgendamento.save();
+  }
+
+  /**
+   * Cria uma série de agendamentos recorrentes (Semanal ou Quinzenal).
+   * Valida todas as ocorrências contra grade, bloqueios, conflitos e buffer de 10 min.
+   */
+  static async criarAgendamentoRecorrente(dados) {
+    const frequencia = dados.frequencia || dados.recorrenciaFrequencia;
+    if (!["Semanal", "Quinzenal"].includes(frequencia)) {
+      const error = new Error(
+        "Frequência de recorrência inválida. Utilize 'Semanal' ou 'Quinzenal'.",
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const quantidade = parseInt(dados.quantidadeSessoes, 10);
+    if (isNaN(quantidade) || quantidade < 2 || quantidade > 52) {
+      const error = new Error(
+        "A quantidade de sessões recorrentes deve estar entre 2 e 52.",
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const rawInicio = dados.dataInicio || dados.dataHoraInicio;
+    const rawFim = dados.dataFim || dados.dataHoraFim;
+    const baseInicio = new Date(rawInicio);
+    const baseFim = new Date(rawFim);
+
+    if (isNaN(baseInicio.getTime()) || isNaN(baseFim.getTime())) {
+      const error = new Error("Data e horário informados são inválidos.");
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (baseFim <= baseInicio) {
+      const error = new Error(
+        "O horário de término deve ser posterior ao horário de início.",
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const diasPasso = frequencia === "Semanal" ? 7 : 14;
+    const passoMs = diasPasso * 24 * 60 * 60 * 1000;
+    const recorrenciaId = crypto.randomUUID
+      ? crypto.randomUUID()
+      : crypto.randomBytes(16).toString("hex");
+    const pularConflitos = Boolean(dados.pularConflitos);
+
+    const agendamentosCriados = [];
+    const conflitosIgnorados = [];
+
+    for (let i = 0; i < quantidade; i++) {
+      const ocorrenciaInicio = new Date(baseInicio.getTime() + i * passoMs);
+      const ocorrenciaFim = new Date(baseFim.getTime() + i * passoMs);
+
+      try {
+        const criado = await AgendamentoService.criarAgendamento({
+          ...dados,
+          dataHoraInicio: ocorrenciaInicio,
+          dataHoraFim: ocorrenciaFim,
+          dataInicio: ocorrenciaInicio,
+          dataFim: ocorrenciaFim,
+          recorrenciaId,
+          recorrenciaFrequencia: frequencia,
+        });
+        agendamentosCriados.push(criado);
+      } catch (err) {
+        if (pularConflitos && err.statusCode === 409) {
+          conflitosIgnorados.push({
+            sessao: i + 1,
+            dataHoraInicio: ocorrenciaInicio.toISOString(),
+            motivo: err.message,
+          });
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    return {
+      recorrenciaId,
+      frequencia,
+      totalSolicitado: quantidade,
+      totalCriados: agendamentosCriados.length,
+      agendamentos: agendamentosCriados,
+      conflitosIgnorados,
+    };
   }
 
   /**
@@ -391,21 +506,59 @@ class AgendamentoService {
     if (dados.valorSessao !== undefined) agendamento.valorSessao = dados.valorSessao;
     if (dados.pago !== undefined) agendamento.pago = Boolean(dados.pago);
     if (dados.observacoes !== undefined) agendamento.observacoes = dados.observacoes;
-    if (dados.linkVideoconferencia !== undefined) agendamento.linkVideoconferencia = dados.linkVideoconferencia;
+    if (dados.linkVideoconferencia !== undefined) {
+      agendamento.linkVideoconferencia = dados.linkVideoconferencia;
+    } else if (
+      agendamento.tipoSessao === "Online" &&
+      !agendamento.linkVideoconferencia
+    ) {
+      // Gera automaticamente link Jitsi se a consulta passou para Online sem link
+      agendamento.linkVideoconferencia = gerarLinkTeleconsulta();
+    }
 
     return await agendamento.save();
   }
 
   /**
    * Cancela uma consulta informando o motivo.
+   * Valida a tolerância mínima de antecedência (padrão 24h) quando aplicável,
+   * permitindo exceção administrativa (opcoes.ignorarTolerancia = true).
    */
-  static async cancelarAgendamento(id, motivo = "") {
+  static async cancelarAgendamento(id, motivo = "", opcoes = {}) {
     const agendamento = await this.buscarPorId(id);
 
     if (agendamento.status === "Cancelado") {
       const error = new Error("Este agendamento já está cancelado.");
       error.statusCode = 400;
       throw error;
+    }
+
+    const toleranciaHoras =
+      opcoes.toleranciaHoras !== undefined
+        ? Number(opcoes.toleranciaHoras)
+        : Number(
+            process.env.TOLERANCIA_CANCELAMENTO_HORAS ??
+              TOLERANCIA_CANCELAMENTO_PADRAO_HORAS,
+          );
+
+    if (
+      toleranciaHoras > 0 &&
+      !opcoes.ignorarTolerancia &&
+      agendamento.dataHoraInicio
+    ) {
+      const agoraMs = Date.now();
+      const inicioMs = new Date(agendamento.dataHoraInicio).getTime();
+      const antecedenciaMs = inicioMs - agoraMs;
+      const toleranciaMs = toleranciaHoras * 60 * 60 * 1000;
+
+      // Só aplica a regra para consultas futuras cuja antecedência seja menor que a tolerância
+      if (antecedenciaMs > 0 && antecedenciaMs < toleranciaMs) {
+        const error = new Error(
+          `Cancelamento não permitido com menos de ${toleranciaHoras}h de antecedência. Solicite liberação a um administrador.`,
+        );
+        error.statusCode = 400;
+        throw error;
+      }
     }
 
     agendamento.status = "Cancelado";

@@ -1,6 +1,8 @@
+const mongoose = require("mongoose");
 const HorarioTrabalho = require("../models/HorarioTrabalho");
 const BloqueioAgenda = require("../models/BloqueioAgenda");
 const Psicologo = require("../models/Psicologo");
+const Agendamento = require("../models/Agendamento");
 
 // ============================================================
 // HELPERS INTERNOS
@@ -120,10 +122,12 @@ async function criarHorario(dados) {
 async function atualizarHorario(horarioId, psicologoId, dados) {
   const { diasSemana, horaInicio, horaFim, ativo } = dados;
 
-  const horario = await HorarioTrabalho.findOne({
-    _id: horarioId,
-    psicologo: psicologoId,
-  });
+  const filtro = { _id: horarioId };
+  if (psicologoId) {
+    filtro.psicologo = psicologoId;
+  }
+
+  const horario = await HorarioTrabalho.findOne(filtro);
 
   if (!horario) {
     const err = new Error("Horário não encontrado ou não pertence ao psicólogo.");
@@ -152,10 +156,12 @@ async function atualizarHorario(horarioId, psicologoId, dados) {
  * Remove um horário de trabalho (hard delete — não afeta agendamentos).
  */
 async function removerHorario(horarioId, psicologoId) {
-  const horario = await HorarioTrabalho.findOneAndDelete({
-    _id: horarioId,
-    psicologo: psicologoId,
-  });
+  const filtro = { _id: horarioId };
+  if (psicologoId) {
+    filtro.psicologo = psicologoId;
+  }
+
+  const horario = await HorarioTrabalho.findOneAndDelete(filtro);
 
   if (!horario) {
     const err = new Error("Horário não encontrado ou não pertence ao psicólogo.");
@@ -225,8 +231,17 @@ async function criarBloqueio(dados, usuarioId) {
 /**
  * Remove um bloqueio de agenda.
  */
-async function removerBloqueio(bloqueioId) {
-  const bloqueio = await BloqueioAgenda.findByIdAndDelete(bloqueioId);
+async function removerBloqueio(bloqueioId, usuarioContexto = null) {
+  const filtro = { _id: bloqueioId };
+  if (
+    usuarioContexto &&
+    usuarioContexto.perfil === "Psicologo" &&
+    usuarioContexto.psicologoId
+  ) {
+    filtro.psicologo = usuarioContexto.psicologoId;
+  }
+
+  const bloqueio = await BloqueioAgenda.findOneAndDelete(filtro);
 
   if (!bloqueio) {
     const err = new Error("Bloqueio não encontrado.");
@@ -235,6 +250,126 @@ async function removerBloqueio(bloqueioId) {
   }
 
   return { mensagem: "Bloqueio removido com sucesso." };
+}
+
+/**
+ * Calcula os horários livres (slots) de um psicólogo em uma data específica (YYYY-MM-DD em UTC).
+ * Respeita:
+ * - Grade de HorarioTrabalho (ou padrão 08:00-18:00 caso nenhuma grade esteja cadastrada)
+ * - Bloqueios de agenda (BloqueioAgenda)
+ * - Consultas já agendadas + intervalo mínimo obrigatório (buffer de 10 min por padrão)
+ */
+async function calcularSlotsDisponiveis({
+  psicologoId,
+  data,
+  duracaoMinutos = 50,
+  intervaloMinutos = null,
+}) {
+  if (!psicologoId || !mongoose.Types.ObjectId.isValid(psicologoId)) {
+    const err = new Error("ID do psicólogo inválido.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const psicologo = await Psicologo.findById(psicologoId).lean();
+  if (!psicologo || psicologo.status !== "Ativo") {
+    const err = new Error("Psicólogo não encontrado ou inativo.");
+    err.statusCode = 404;
+    throw err;
+  }
+
+  const dataBase = new Date(`${data}T00:00:00.000Z`);
+  if (!data || isNaN(dataBase.getTime())) {
+    const err = new Error("Data inválida. Utilize o formato YYYY-MM-DD.");
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const diaSemana = dataBase.getUTCDay();
+  const inicioDia = new Date(dataBase);
+  const fimDia = new Date(dataBase.getTime() + 24 * 60 * 60 * 1000);
+  const bufferMin =
+    intervaloMinutos !== null && intervaloMinutos !== undefined
+      ? Number(intervaloMinutos)
+      : (psicologo.intervaloMinutos ?? 10);
+  const duracao = Math.max(15, Math.min(240, Number(duracaoMinutos) || 50));
+
+  // Busca todos os horários ativos do psicólogo para saber se ele tem grade personalizada
+  const todosHorarios = await HorarioTrabalho.find({
+    psicologo: psicologoId,
+    ativo: true,
+  }).lean();
+
+  let turnosDoDia;
+  if (todosHorarios.length === 0) {
+    // Sem grade cadastrada: expediente padrão comercial (08:00 às 18:00 UTC)
+    turnosDoDia = [{ horaInicio: "08:00", horaFim: "18:00" }];
+  } else {
+    turnosDoDia = todosHorarios.filter((h) => h.diasSemana.includes(diaSemana));
+  }
+
+  if (turnosDoDia.length === 0) {
+    return [];
+  }
+
+  // Busca bloqueios e agendamentos ativos no dia
+  const [bloqueios, agendamentos] = await Promise.all([
+    BloqueioAgenda.find({
+      psicologo: psicologoId,
+      dataInicio: { $lt: fimDia },
+      dataFim: { $gt: inicioDia },
+    }).lean(),
+    Agendamento.find({
+      psicologo: psicologoId,
+      status: { $ne: "Cancelado" },
+      dataHoraInicio: { $lt: fimDia },
+      dataHoraFim: { $gt: inicioDia },
+    }).lean(),
+  ]);
+
+  const bufferMs = bufferMin * 60 * 1000;
+  const passoMin = duracao + bufferMin;
+  const slots = [];
+  const agora = Date.now();
+
+  for (const turno of turnosDoDia) {
+    const inicioMin = horaParaMinutos(turno.horaInicio);
+    const fimMin = horaParaMinutos(turno.horaFim);
+
+    for (let cursor = inicioMin; cursor + duracao <= fimMin; cursor += passoMin) {
+      const slotInicio = new Date(inicioDia.getTime() + cursor * 60 * 1000);
+      const slotFim = new Date(slotInicio.getTime() + duracao * 60 * 1000);
+
+      // Ignora horários que já passaram
+      if (slotInicio.getTime() <= agora) continue;
+
+      // Verifica colisão com bloqueios de agenda
+      const colideBloqueio = bloqueios.some(
+        (b) =>
+          new Date(b.dataInicio) < slotFim && new Date(b.dataFim) > slotInicio,
+      );
+      if (colideBloqueio) continue;
+
+      // Verifica colisão com agendamentos + buffer mínimo obrigatório
+      const colideAgendamento = agendamentos.some((ag) => {
+        const agInicio = new Date(ag.dataHoraInicio).getTime();
+        const agFim = new Date(ag.dataHoraFim).getTime();
+        return (
+          agInicio < slotFim.getTime() + bufferMs &&
+          agFim > slotInicio.getTime() - bufferMs
+        );
+      });
+      if (colideAgendamento) continue;
+
+      slots.push({
+        inicio: slotInicio.toISOString(),
+        fim: slotFim.toISOString(),
+        horaLabel: `${String(Math.floor(cursor / 60)).padStart(2, "0")}:${String(cursor % 60).padStart(2, "0")}`,
+      });
+    }
+  }
+
+  return slots;
 }
 
 // ============================================================
@@ -250,9 +385,10 @@ module.exports = {
   criarHorario,
   atualizarHorario,
   removerHorario,
-  // Bloqueios
+  // Bloqueios e Disponibilidade
   listarBloqueios,
   criarBloqueio,
   removerBloqueio,
+  calcularSlotsDisponiveis,
 };
 

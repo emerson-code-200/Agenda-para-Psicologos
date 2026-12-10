@@ -60,8 +60,16 @@ app.use(
   }),
 );
 
-// Suporte a CORS
-app.use(cors());
+// Suporte a CORS (restrito via CORS_ORIGIN em produção quando configurado)
+const corsOrigins = process.env.CORS_ORIGIN
+  ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
+  : true;
+app.use(
+  cors({
+    origin: corsOrigins,
+    credentials: true,
+  }),
+);
 
 // Proteção contra payload excessivo (DoS)
 app.use(express.json({ limit: "10kb" }));
